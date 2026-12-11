@@ -27,6 +27,11 @@ M.defaults = {
     spanModifier = "cmd",    -- hold this too to stretch across several zones
     snapInOffMode = true,    -- keep Shift-drag working in "Auto Snap Off" mode
     showModeNotice = true,   -- brief on-screen notice when the mode changes
+    -- Keyboard shortcuts for actions ("" = no shortcut). Mode shortcuts are
+    -- set on each mode below.
+    hotkeys = {
+      arrangeAll = "ctrl+alt+a",  -- move every app with a rule into its zone
+    },
   },
   -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
   ignoreApps = { "System Settings", "Alfred", "Raycast", "1Password",
@@ -95,7 +100,7 @@ local KEY_ORDER = {
   "version", "settings", "ignoreApps", "activeMode", "lastMode", "modes",
   "knownDisplays",
   "gap", "snapModifier", "spanModifier", "snapInOffMode", "showModeNotice",
-  "hotkeys", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
+  "hotkeys", "arrangeAll", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
   "guides", "vertical", "horizontal", "zones", "rules", "app", "display",
   "zone", "x", "y", "w", "h", "wide", "standard",
 }

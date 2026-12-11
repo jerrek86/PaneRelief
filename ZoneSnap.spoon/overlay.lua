@@ -22,9 +22,11 @@ local STYLE = {
 }
 
 -- Create (but don't show) an overlay for `zones` on `screen`.
--- `geometry` is the geometry module, `gap` the gap setting.
-function M.new(geometry, screen, zones, gap)
+-- `ctx` is the main ZoneSnap object, `gap` the gap setting.
+function M.new(ctx, screen, zones, gap)
+  local geometry = ctx.geometry
   local self = setmetatable({}, M)
+  self.ctx = ctx
   self.screen = screen
   self.zones = zones
   self.active = {}
@@ -118,7 +120,7 @@ function M:destroy()
   self.canvas = nil
   if not canvas then return end
   canvas:hide(STYLE.fade)
-  hs.timer.doAfter(STYLE.fade + 0.05, function() canvas:delete() end)
+  self.ctx.timers.after(STYLE.fade + 0.05, function() canvas:delete() end)
 end
 
 return M

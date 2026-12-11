@@ -69,9 +69,9 @@ function M.switch(id)
   ctx.menu.update()
   notice(target)
   ctx.log.i("Mode: " .. target.name)
-  -- "Arrange all" on switch (arrives with app rules in Stage 3)
-  if target.arrangeOnSwitch and target.id ~= "off" and ctx.rules then
-    ctx.rules.arrangeAll()
+  -- Optional: arrange every app with a rule when switching to this mode
+  if target.arrangeOnSwitch and target.id ~= "off" then
+    ctx.rules.arrangeAll(true)
   end
 end
 

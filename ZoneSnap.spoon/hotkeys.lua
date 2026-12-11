@@ -11,6 +11,7 @@
 local M = {}
 local bound = {}   -- shortcuts currently active
 local log
+local checker      -- timer that makes sure our shortcuts stay switched on
 
 local MODIFIERS = {
   ctrl = "ctrl", control = "ctrl", ["⌃"] = "ctrl",
@@ -37,7 +38,7 @@ function M.parse(text)
   end
   local mods = {}
   for _, m in ipairs(ORDER) do if have[m] then mods[#mods + 1] = m end end
-  if #key > 1 then key = key:lower() end
+  key = key:lower()
   return { mods = mods, key = key }
 end
 
@@ -53,6 +54,19 @@ end
 function M.unbindAll()
   for _, hk in ipairs(bound) do hk:delete() end
   bound = {}
+end
+
+-- Every few seconds, switch back on any of our shortcuts that something
+-- else switched off (and note it in the console).
+local function keepEnabled()
+  local active = {}
+  for _, h in ipairs(hs.hotkey.getHotkeys()) do active[h] = true end
+  for _, hk in ipairs(bound) do
+    if not active[hk] then
+      if log then log.w("A shortcut was switched off by something else; switching it back on") end
+      hk:enable()
+    end
+  end
 end
 
 -- Bind a list of { keys = "ctrl+alt+1", label = "Work mode", fn = function }.
@@ -84,6 +98,7 @@ function M.bindAll(list, logger)
       end
     end
   end
+  if not checker then checker = hs.timer.doEvery(5, keepEnabled) end
   if #problems > 0 then
     local msg = "ZoneSnap shortcut problems:\n" .. table.concat(problems, "\n")
     if log then log.w(msg) end

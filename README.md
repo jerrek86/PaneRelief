@@ -12,7 +12,7 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 
 - [x] Stage 1: config file, test layout, Shift-drag snapping on all displays
 - [x] Stage 2: modes, menu bar icon, mode hotkeys, Full screen zone
-- [ ] Stage 3: app rules, "Arrange all", ignore list
+- [x] Stage 3: app rules, "Arrange all", ignore list
 - [ ] Stage 4: per-display layouts
 - [ ] Stage 5: visual zone editor
 - [ ] Stage 6: keyboard zone shortcuts, custom shortcuts, polish
@@ -43,8 +43,33 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 | Cancel a snap | Let go of Shift before releasing the mouse |
 | Work / Watch / Gaming mode | **Ctrl + Option + 1 / 2 / 3** |
 | Auto Snap Off | **Ctrl + Option + 0** |
+| Arrange all | **Ctrl + Option + A**: moves every open app that has a rule into its zone |
 
-The menu bar shows **▦ and the current mode**. Click it to switch modes, open the settings file or reload it.
+The menu bar shows **▦ and the current mode**. Click it to switch modes, run Arrange all, set up app rules, open the settings file or reload it.
+
+### App rules
+
+Tell ZoneSnap where an app belongs and it puts it there:
+
+1. Click the app you want so it's in front.
+2. Click **▦** in the menu bar → **Put _App_ in a zone…** and pick a zone.
+
+The rule belongs to the current mode, so the same app can go to different places in Work and Watch. See or remove rules under **▦ → App rules in _Mode_**.
+
+Rules are applied only at these moments, so ZoneSnap never fights you after you move a window:
+
+- **When the app launches:** ZoneSnap waits for its first window, places it, and re-checks for about 1.5 seconds in case the app restores its own saved position. Only the first window is placed.
+- **Arrange all** (Ctrl + Option + A).
+- **Switching to a mode** that has `arrangeOnSwitch` turned on.
+
+Nothing is placed automatically in **Auto Snap Off**.
+
+### Apps ZoneSnap never touches
+
+- System Settings, system dialogs, sheets, popups, password and Touch ID prompts, and other non-standard windows
+- Windows in macOS full screen, minimized windows and hidden apps
+- Mission Control, Stage Manager, Spotlight, Control Center
+- Anything on your ignore list. Add the front app with **▦ → Never move _App_**, or edit `ignoreApps` in the settings file.
 
 ### Modes
 
@@ -76,7 +101,9 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `showModeNotice` | Show a brief notice when the mode changes | `true` |
 | `ignoreApps` | App names ZoneSnap never moves | System Settings, Alfred, … |
 | `modes[].hotkey` | Shortcut for that mode, e.g. `"ctrl+alt+1"`. Modifiers: `ctrl`, `alt` (option), `cmd`, `shift`. `""` = none | `ctrl+alt+1/2/3/0` |
-| `modes[].arrangeOnSwitch` | Run "Arrange all" when switching to that mode (Stage 3) | `false` |
+| `hotkeys.arrangeAll` | Shortcut for Arrange all | `"ctrl+alt+a"` |
+| `modes[].arrangeOnSwitch` | Run "Arrange all" when switching to that mode | `false` |
+| `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows | none |
 | `modes[].displays` | Zones per screen, keyed by the screen's ID, with its name as `label` | starter layouts |
 
 If two shortcuts clash, or one is mistyped, ZoneSnap shows a warning listing the problem.

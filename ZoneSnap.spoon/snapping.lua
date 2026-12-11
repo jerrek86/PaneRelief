@@ -94,7 +94,7 @@ end
 
 local function showOverlay(screen, zones)
   hideOverlay()
-  overlay = ctx.overlay.new(ctx.geometry, screen, zones, ctx:settings().gap)
+  overlay = ctx.overlay.new(ctx, screen, zones, ctx:settings().gap)
   overlay:show()
 end
 
@@ -209,8 +209,8 @@ local function finish(d, flags)
 
   local frame = ctx.geometry.windowFrame(target.screen, target.zone, ctx:settings().gap)
   -- Wait a moment so macOS finishes its own window move first.
-  hs.timer.doAfter(0.05, function()
-    ctx.windows.place(d.win, frame, ctx.geometry)
+  ctx.timers.after(0.05, function()
+    ctx.windows.place(d.win, frame)
   end)
 end
 
@@ -245,7 +245,7 @@ local function onEvent(e)
     if not drag.lookupStarted then
       drag.lookupStarted = true
       local d = drag
-      hs.timer.doAfter(0, function() identifyWindow(d) end)
+      ctx.timers.after(0, function() identifyWindow(d) end)
     end
     if not ticker then ticker = hs.timer.doEvery(TICK, tick) end
   elseif t == types.flagsChanged then
@@ -256,15 +256,28 @@ local function onEvent(e)
       drag = nil
       stopTicker()
       -- run outside the watcher so the click is never delayed
-      hs.timer.doAfter(0, function() finish(d, flags) end)
+      ctx.timers.after(0, function() finish(d, flags) end)
     end
   end
   return false
 end
 
+-- Hammerspoon loads some of its tools the first time they're used, which
+-- causes a short pause. Use them once at start-up so the first real drag
+-- isn't slowed down (and missed).
+local function warmUp()
+  pcall(function()
+    windowAt(hs.mouse.absolutePosition())
+    hs.window.focusedWindow()
+    local c = hs.canvas.new({ x = 0, y = 0, w = 1, h = 1 })
+    c:delete()
+  end)
+end
+
 function M.start(main)
   ctx = main
   M.stop()
+  warmUp()
   tap = hs.eventtap.new({ types.leftMouseDown, types.leftMouseDragged,
                           types.leftMouseUp, types.flagsChanged }, onEvent)
   tap:start()

@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "ZoneSnap"
-obj.version = "0.2.1"
+obj.version = "0.3.0"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/"  -- filled in once the repo name is final
@@ -28,6 +28,7 @@ local spoonPath = hs.spoons.scriptPath()
 local function load(name) return dofile(spoonPath .. name .. ".lua") end
 
 function obj:init()
+  self.timers   = load("timers")
   self.config   = load("config")
   self.geometry = load("geometry")
   self.guard    = load("guard")
@@ -38,8 +39,9 @@ function obj:init()
   self.modes    = load("modes")
   self.hotkeys  = load("hotkeys")
   self.menu     = load("menu")
+  self.rules    = load("rules")
   self.snapping = load("snapping")
-  for _, m in ipairs({ self.displays, self.modes, self.menu }) do m.init(self) end
+  for _, m in ipairs({ self.windows, self.displays, self.modes, self.menu, self.rules }) do m.init(self) end
   return self
 end
 
@@ -64,6 +66,9 @@ function obj:bindHotkeys()
       fn = function() self.modes.switch(mode.id) end,
     }
   end
+  local keys = self:settings().hotkeys or {}
+  list[#list + 1] = { keys = keys.arrangeAll, label = "Arrange all",
+                      fn = function() self.rules.arrangeAll() end }
   self.hotkeys.bindAll(list, self.log)
 end
 
@@ -94,6 +99,7 @@ function obj:start()
   self.menu.start()
   self:applyConfig()
   self.displays.start()
+  self.rules.start()
   self.configWatcher = self.config.watch(function() self:reloadConfig() end)
   self.snapping.start(self)
   self.log.i("Started. Config: " .. self.config.path)
@@ -105,6 +111,7 @@ function obj:stop()
   self.hotkeys.unbindAll()
   self.menu.stop()
   self.displays.stop()
+  self.rules.stop()
   if self.configWatcher then self.configWatcher:stop() end
   self.configWatcher = nil
   return self
