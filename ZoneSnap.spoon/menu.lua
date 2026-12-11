@@ -19,6 +19,11 @@ local function buildMenu()
       fn = function() ctx.modes.switch(mode.id) end,
     }
   end
+  if current.id == "off" then
+    items[#items + 1] = {
+      title = ctx:settings().snapInOffMode and "   Apps aren't placed automatically; Shift-drag still works"
+        or "   ZoneSnap is paused", disabled = true }
+  end
   items[#items + 1] = { title = "-" }
   items[#items + 1] = {
     title = "Arrange all",

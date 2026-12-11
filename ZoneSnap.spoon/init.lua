@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "ZoneSnap"
-obj.version = "0.2.0"
+obj.version = "0.2.1"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/"  -- filled in once the repo name is final

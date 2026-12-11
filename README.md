@@ -42,7 +42,7 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 | Span several zones | Hold **Shift + Cmd** and pass over every zone you want; let go of Cmd to start over |
 | Cancel a snap | Let go of Shift before releasing the mouse |
 | Work / Watch / Gaming mode | **Ctrl + Option + 1 / 2 / 3** |
-| Off (pause ZoneSnap) | **Ctrl + Option + 0** |
+| Auto Snap Off | **Ctrl + Option + 0** |
 
 The menu bar shows **▦ and the current mode**. Click it to switch modes, open the settings file or reload it.
 
@@ -55,7 +55,7 @@ Each mode has its own zones on each screen and (from Stage 3) its own app rules.
 | Work | Ultrawide: 25% · 50% · 25% (right column split). Others: halves |
 | Watch | One big zone plus a side zone |
 | Gaming | One zone covering the screen |
-| Off | Pauses automatic placement. Shift-drag keeps working with the previous mode's zones unless `snapInOffMode` is `false` |
+| Auto Snap Off | Apps are never placed automatically. Shift-drag keeps working with the previous mode's zones unless `snapInOffMode` is `false` |
 
 Every mode also has a built-in **Full screen** zone.
 
@@ -72,7 +72,7 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `gap` | Space between windows and screen edges, in points | `8` |
 | `snapModifier` | Key to hold while dragging to show zones | `"shift"` |
 | `spanModifier` | Extra key to stretch across zones | `"cmd"` |
-| `snapInOffMode` | Keep Shift-drag working in Off mode | `true` |
+| `snapInOffMode` | Keep Shift-drag working in Auto Snap Off mode | `true` |
 | `showModeNotice` | Show a brief notice when the mode changes | `true` |
 | `ignoreApps` | App names ZoneSnap never moves | System Settings, Alfred, … |
 | `modes[].hotkey` | Shortcut for that mode, e.g. `"ctrl+alt+1"`. Modifiers: `ctrl`, `alt` (option), `cmd`, `shift`. `""` = none | `ctrl+alt+1/2/3/0` |

@@ -25,14 +25,14 @@ M.defaults = {
     gap = 8,                 -- space in points between windows and screen edges
     snapModifier = "shift",  -- hold this while dragging a window to show zones
     spanModifier = "cmd",    -- hold this too to stretch across several zones
-    snapInOffMode = true,    -- keep Shift-drag working in "Off" mode
+    snapInOffMode = true,    -- keep Shift-drag working in "Auto Snap Off" mode
     showModeNotice = true,   -- brief on-screen notice when the mode changes
   },
   -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
   ignoreApps = { "System Settings", "Alfred", "Raycast", "1Password",
                  "Archive Utility", "Installer", "Software Update" },
   activeMode = "work",       -- the mode you're in right now
-  lastMode = "work",         -- the mode before "Off" (its zones are used in Off)
+  lastMode = "work",         -- the mode before "Auto Snap Off" (its zones are used there)
   -- Each mode has its own keyboard shortcut, zones and app rules.
   --   hotkey: e.g. "ctrl+alt+1". Modifiers: ctrl, alt (option), cmd, shift.
   --           Set to "" to have no shortcut.
@@ -43,7 +43,7 @@ M.defaults = {
     { id = "work",   name = "Work",   hotkey = "ctrl+alt+1", arrangeOnSwitch = false, displays = {}, rules = {} },
     { id = "watch",  name = "Watch",  hotkey = "ctrl+alt+2", arrangeOnSwitch = false, displays = {}, rules = {} },
     { id = "gaming", name = "Gaming", hotkey = "ctrl+alt+3", arrangeOnSwitch = false, displays = {}, rules = {} },
-    { id = "off",    name = "Off",    hotkey = "ctrl+alt+0" },
+    { id = "off",    name = "Auto Snap Off", hotkey = "ctrl+alt+0" },
   },
   -- Screens ZoneSnap has seen before (ID -> name). A new screen gets starter
   -- layouts once; after that ZoneSnap respects whatever you set up for it.
@@ -206,6 +206,12 @@ local function migrate(cfg)
   if cfg.testLayout then        -- Stage 1 test layout, replaced by modes
     cfg.testLayout = nil
     changed = true
+  end
+  for _, mode in ipairs(type(cfg.modes) == "table" and cfg.modes or {}) do
+    if mode.id == "off" and mode.name == "Off" then   -- renamed in 0.2.1
+      mode.name = "Auto Snap Off"
+      changed = true
+    end
   end
   if (cfg.version or 1) < M.defaults.version then
     cfg.version = M.defaults.version

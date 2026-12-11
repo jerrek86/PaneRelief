@@ -1,11 +1,12 @@
 -- modes.lua
--- Modes are named setups (Work, Watch, Gaming, Off). Each has its own zones
--- per screen and its own app rules. Switching mode changes which zones
--- Shift-drag shows and which app rules apply.
+-- Modes are named setups (Work, Watch, Gaming, Auto Snap Off). Each has its
+-- own zones per screen and its own app rules. Switching mode changes which
+-- zones Shift-drag shows and which app rules apply.
 --
--- "Off" pauses all automatic placement. Whether Shift-drag still works in
--- Off is the "snapInOffMode" setting; if it does, it uses the zones of the
--- mode you were in before switching Off.
+-- "Auto Snap Off" (id "off") stops apps being placed automatically. Shift-drag
+-- is something you do on purpose, so it keeps working there by default, using
+-- the zones of the mode you were in before. Set "snapInOffMode" to false to
+-- switch Shift-drag off too.
 
 local M = {}
 local ctx
@@ -45,7 +46,11 @@ end
 local function notice(mode)
   if not ctx:settings().showModeNotice then return end
   hs.alert.closeAll(0)
-  local text = mode.id == "off" and "ZoneSnap paused (Off)" or (mode.name .. " mode")
+  local text = mode.name .. " mode"
+  if mode.id == "off" then
+    text = mode.name .. "\nApps won't be placed automatically"
+    if not ctx:settings().snapInOffMode then text = mode.name .. "\nZoneSnap is paused" end
+  end
   hs.alert.show(text, { textSize = 22, radius = 12, fadeInDuration = 0.1,
                         fadeOutDuration = 0.3 }, hs.mouse.getCurrentScreen(), 1.0)
 end
