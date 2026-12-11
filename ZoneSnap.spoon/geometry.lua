@@ -11,6 +11,9 @@ local M = {}
 
 local EDGE = 0.5  -- within half a percent of an edge counts as "on the edge"
 
+-- The built-in "Full screen" zone every mode has: the whole usable area.
+M.FULL = { x = 0, y = 0, w = 100, h = 100 }
+
 -- The usable area of a screen (excludes the menu bar and the Dock).
 function M.usableFrame(screen)
   return screen:frame()

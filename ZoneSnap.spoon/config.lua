@@ -20,32 +20,34 @@ M.path = M.dir .. "/config.json"
 -- covered by the menu bar or the Dock). x/y = top-left corner, w/h = size.
 ---------------------------------------------------------------------------
 M.defaults = {
-  version = 1,
+  version = 2,
   settings = {
     gap = 8,                 -- space in points between windows and screen edges
     snapModifier = "shift",  -- hold this while dragging a window to show zones
     spanModifier = "cmd",    -- hold this too to stretch across several zones
-    snapInOffMode = true,    -- (Stage 2) keep Shift-drag working in "Off" mode
-    showModeNotice = true,   -- (Stage 2) brief on-screen notice on mode change
+    snapInOffMode = true,    -- keep Shift-drag working in "Off" mode
+    showModeNotice = true,   -- brief on-screen notice when the mode changes
   },
   -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
   ignoreApps = { "System Settings", "Alfred", "Raycast", "1Password",
                  "Archive Utility", "Installer", "Software Update" },
-  -- Stage 1 test layout, used on every display until per-display layouts
-  -- arrive. "wide" is used for ultrawide screens (at least 2x wider than tall),
-  -- "standard" for everything else.
-  testLayout = {
-    wide = {
-      { x = 0,  y = 0,  w = 25, h = 100 },
-      { x = 25, y = 0,  w = 50, h = 100 },
-      { x = 75, y = 0,  w = 25, h = 50 },
-      { x = 75, y = 50, w = 25, h = 50 },
-    },
-    standard = {
-      { x = 0,  y = 0, w = 50, h = 100 },
-      { x = 50, y = 0, w = 50, h = 100 },
-    },
+  activeMode = "work",       -- the mode you're in right now
+  lastMode = "work",         -- the mode before "Off" (its zones are used in Off)
+  -- Each mode has its own keyboard shortcut, zones and app rules.
+  --   hotkey: e.g. "ctrl+alt+1". Modifiers: ctrl, alt (option), cmd, shift.
+  --           Set to "" to have no shortcut.
+  --   arrangeOnSwitch: true = run "Arrange all" when you switch to this mode
+  --   displays: zones for each screen, keyed by the screen's ID
+  --   rules: which apps go into which zone (Stage 3)
+  modes = {
+    { id = "work",   name = "Work",   hotkey = "ctrl+alt+1", arrangeOnSwitch = false, displays = {}, rules = {} },
+    { id = "watch",  name = "Watch",  hotkey = "ctrl+alt+2", arrangeOnSwitch = false, displays = {}, rules = {} },
+    { id = "gaming", name = "Gaming", hotkey = "ctrl+alt+3", arrangeOnSwitch = false, displays = {}, rules = {} },
+    { id = "off",    name = "Off",    hotkey = "ctrl+alt+0" },
   },
+  -- Screens ZoneSnap has seen before (ID -> name). A new screen gets starter
+  -- layouts once; after that ZoneSnap respects whatever you set up for it.
+  knownDisplays = {},
 }
 
 ---------------------------------------------------------------------------
@@ -90,7 +92,8 @@ end
 -- (Hammerspoon's built-in encoder shuffles them randomly.)
 ---------------------------------------------------------------------------
 local KEY_ORDER = {
-  "version", "settings", "ignoreApps", "activeMode", "modes", "testLayout",
+  "version", "settings", "ignoreApps", "activeMode", "lastMode", "modes",
+  "knownDisplays",
   "gap", "snapModifier", "spanModifier", "snapInOffMode", "showModeNotice",
   "hotkeys", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
   "guides", "vertical", "horizontal", "zones", "rules", "app", "display",
@@ -101,7 +104,7 @@ for i, k in ipairs(KEY_ORDER) do KEY_RANK[k] = i end
 
 -- Keys whose value is an object (not a list), so an empty one is written {}.
 local OBJECT_KEYS = { settings = true, hotkeys = true, displays = true,
-                      guides = true, testLayout = true }
+                      guides = true, knownDisplays = true }
 
 local function encodeString(s)
   s = s:gsub('[%c"\\]', function(c)
@@ -197,11 +200,35 @@ function M.save(cfg, log)
   return true
 end
 
+-- Upgrade a config file written by an older version. Returns true if changed.
+local function migrate(cfg)
+  local changed = false
+  if cfg.testLayout then        -- Stage 1 test layout, replaced by modes
+    cfg.testLayout = nil
+    changed = true
+  end
+  if (cfg.version or 1) < M.defaults.version then
+    cfg.version = M.defaults.version
+    changed = true
+  end
+  return changed
+end
+
 -- Basic sanity checks so one bad value doesn't break everything.
 local function sanitize(cfg)
   local s = cfg.settings
   if type(s.gap) ~= "number" or s.gap < 0 then s.gap = M.defaults.settings.gap end
   if type(cfg.ignoreApps) ~= "table" then cfg.ignoreApps = deepCopy(M.defaults.ignoreApps) end
+  if type(cfg.modes) ~= "table" or #cfg.modes == 0 then cfg.modes = deepCopy(M.defaults.modes) end
+  for _, mode in ipairs(cfg.modes) do
+    mode.id = tostring(mode.id or mode.name or "mode"):lower()
+    mode.name = mode.name or mode.id
+    if mode.id ~= "off" then
+      if type(mode.displays) ~= "table" then mode.displays = {} end
+      if type(mode.rules) ~= "table" then mode.rules = {} end
+    end
+  end
+  if type(cfg.knownDisplays) ~= "table" then cfg.knownDisplays = {} end
 end
 
 -- Returns the config table. Never fails: falls back to defaults if needed.
@@ -224,7 +251,8 @@ function M.load(log, previous)
   end
 
   if type(cfg.settings) ~= "table" then cfg.settings = {} end
-  local added = fillMissing(cfg, M.defaults)
+  local migrated = migrate(cfg)
+  local added = fillMissing(cfg, M.defaults) or migrated
   sanitize(cfg)
   if added then M.save(cfg, log) end   -- write new options so you can see them
   return cfg

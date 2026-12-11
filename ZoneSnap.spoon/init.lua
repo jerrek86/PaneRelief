@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "ZoneSnap"
-obj.version = "0.1.0"
+obj.version = "0.2.0"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/"  -- filled in once the repo name is final
@@ -33,7 +33,13 @@ function obj:init()
   self.guard    = load("guard")
   self.overlay  = load("overlay")
   self.windows  = load("windows")
+  self.presets  = load("presets")
+  self.displays = load("displays")
+  self.modes    = load("modes")
+  self.hotkeys  = load("hotkeys")
+  self.menu     = load("menu")
   self.snapping = load("snapping")
+  for _, m in ipairs({ self.displays, self.modes, self.menu }) do m.init(self) end
   return self
 end
 
@@ -44,18 +50,34 @@ end
 -- Current settings table (gap, modifier keys, ...)
 function obj:settings() return self.cfg.settings end
 
--- The zones to use on a given screen.
--- Stage 1: the same test layout on every screen ("wide" for ultrawides).
--- Later stages replace this with per-mode, per-display layouts.
+-- The zones to use on a given screen in the current mode (nil = snapping off).
 function obj:zonesFor(screen)
-  local layouts = self.cfg.testLayout or {}
-  if self.geometry.isWide(screen) then return layouts.wide end
-  return layouts.standard
+  return self.modes.zonesFor(screen)
+end
+
+-- Turn on every keyboard shortcut listed in config.json.
+function obj:bindHotkeys()
+  local list = {}
+  for _, mode in ipairs(self.modes.list()) do
+    list[#list + 1] = {
+      keys = mode.hotkey, label = mode.name .. " mode",
+      fn = function() self.modes.switch(mode.id) end,
+    }
+  end
+  self.hotkeys.bindAll(list, self.log)
+end
+
+-- Apply the current config to everything (after loading or reloading it).
+function obj:applyConfig()
+  self.displays.registerScreens()
+  self:bindHotkeys()
+  self.menu.update()
 end
 
 -- Re-read config.json (called automatically when you save the file).
 function obj:reloadConfig()
   self.cfg = self.config.load(self.log, self.cfg)
+  self:applyConfig()
   self.log.i("Config reloaded")
   hs.alert.show("ZoneSnap: settings reloaded", 1.2)
 end
@@ -69,6 +91,9 @@ function obj:start()
       .. "System Settings → Privacy & Security → Accessibility → Hammerspoon", 8)
   end
   self.cfg = self.config.load(self.log)
+  self.menu.start()
+  self:applyConfig()
+  self.displays.start()
   self.configWatcher = self.config.watch(function() self:reloadConfig() end)
   self.snapping.start(self)
   self.log.i("Started. Config: " .. self.config.path)
@@ -77,6 +102,9 @@ end
 
 function obj:stop()
   self.snapping.stop()
+  self.hotkeys.unbindAll()
+  self.menu.stop()
+  self.displays.stop()
   if self.configWatcher then self.configWatcher:stop() end
   self.configWatcher = nil
   return self

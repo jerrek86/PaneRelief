@@ -1,0 +1,95 @@
+-- hotkeys.lua
+-- Turns shortcut text from config.json (like "ctrl+alt+1") into real
+-- keyboard shortcuts, and warns you about typos and clashes.
+--
+-- Shortcut format: modifiers and a key joined with "+".
+--   Modifiers: ctrl (control), alt (option), cmd (command), shift
+--   Keys: a-z, 0-9, f1-f20, left, right, up, down, space, return, tab, ...
+--   Examples: "ctrl+alt+1", "cmd+shift+left", "ctrl+alt+cmd+f"
+-- An empty string "" means "no shortcut".
+
+local M = {}
+local bound = {}   -- shortcuts currently active
+local log
+
+local MODIFIERS = {
+  ctrl = "ctrl", control = "ctrl", ["⌃"] = "ctrl",
+  alt = "alt", option = "alt", opt = "alt", ["⌥"] = "alt",
+  cmd = "cmd", command = "cmd", ["⌘"] = "cmd",
+  shift = "shift", ["⇧"] = "shift",
+}
+local SYMBOLS = { ctrl = "⌃", alt = "⌥", shift = "⇧", cmd = "⌘" }
+local ORDER = { "ctrl", "alt", "shift", "cmd" }
+
+-- "ctrl+alt+1" -> { mods = {"ctrl","alt"}, key = "1" }, or nil + error text
+function M.parse(text)
+  if type(text) ~= "string" or text:match("^%s*$") then return nil end
+  local parts = {}
+  for p in text:gmatch("[^+]+") do parts[#parts + 1] = p:match("^%s*(.-)%s*$") end
+  if text:sub(-1) == "+" then parts[#parts + 1] = "+" end
+  local key = table.remove(parts)
+  if not key or key == "" then return nil, "no key in \"" .. text .. "\"" end
+  local have = {}
+  for _, p in ipairs(parts) do
+    local m = MODIFIERS[p:lower()]
+    if not m then return nil, "unknown modifier \"" .. p .. "\" in \"" .. text .. "\"" end
+    have[m] = true
+  end
+  local mods = {}
+  for _, m in ipairs(ORDER) do if have[m] then mods[#mods + 1] = m end end
+  if #key > 1 then key = key:lower() end
+  return { mods = mods, key = key }
+end
+
+-- Nice display form, e.g. "⌃⌥1"
+function M.pretty(text)
+  local hk = M.parse(text)
+  if not hk then return "" end
+  local s = ""
+  for _, m in ipairs(hk.mods) do s = s .. SYMBOLS[m] end
+  return s .. hk.key:upper()
+end
+
+function M.unbindAll()
+  for _, hk in ipairs(bound) do hk:delete() end
+  bound = {}
+end
+
+-- Bind a list of { keys = "ctrl+alt+1", label = "Work mode", fn = function }.
+-- Problems (typos, two actions on the same keys, keys macOS refuses) are
+-- reported in one alert and in the Hammerspoon console.
+function M.bindAll(list, logger)
+  log = logger or log
+  M.unbindAll()
+  local problems, used = {}, {}
+  for _, item in ipairs(list) do
+    if item.keys and item.keys ~= "" then
+      local hk, err = M.parse(item.keys)
+      if not hk then
+        problems[#problems + 1] = item.label .. ": " .. err
+      else
+        local id = table.concat(hk.mods, "+") .. "+" .. hk.key
+        if used[id] then
+          problems[#problems + 1] = item.label .. " and " .. used[id]
+            .. " both use " .. M.pretty(item.keys)
+        else
+          local ok, result = pcall(hs.hotkey.bind, hk.mods, hk.key, item.fn)
+          if ok and result then
+            used[id] = item.label
+            bound[#bound + 1] = result
+          else
+            problems[#problems + 1] = item.label .. ": couldn't use " .. item.keys
+          end
+        end
+      end
+    end
+  end
+  if #problems > 0 then
+    local msg = "ZoneSnap shortcut problems:\n" .. table.concat(problems, "\n")
+    if log then log.w(msg) end
+    hs.alert.show(msg, 6)
+  end
+  return problems
+end
+
+return M

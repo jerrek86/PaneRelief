@@ -7,8 +7,9 @@
 --   2. When you drag with Shift held, it checks whether a WINDOW is actually
 --      moving (not text being selected, not a file being dragged). Only then
 --      do the zones fade in on the screen under the mouse.
---   3. The zone under the mouse lights up. Hold Cmd as well to stretch the
---      highlight from the zone where you pressed Cmd to the current zone.
+--   3. The zone under the mouse lights up. Hold Cmd as well and every zone
+--      you pass over joins one big zone (let go of Cmd to start over).
+--      Move to the very top edge of the screen for the Full screen zone.
 --   4. Let go of the mouse while still holding Shift: the window jumps into
 --      the highlighted zone. Let go of Shift first and nothing happens.
 --
@@ -18,6 +19,7 @@
 local M = {}
 
 local TICK = 1 / 30
+local FULL_STRIP = 12  -- points at the top of the screen that mean "Full screen"
 
 local ctx            -- the main ZoneSnap object (gives settings, zones, modules)
 local tap            -- the mouse/keyboard watcher
@@ -51,12 +53,32 @@ end
 ---------------------------------------------------------------------------
 -- Finding the window being dragged
 ---------------------------------------------------------------------------
-local function windowUnderMouse()
-  local pos = hs.geometry.point(hs.mouse.absolutePosition())
-  local focused = hs.window.focusedWindow()
-  if focused and pos:inside(focused:frame()) then return focused end
+-- Ask macOS which window is at a point on screen. (We can't just
+-- use the focused window: Cmd-dragging moves a window without focusing it,
+-- and a big focused window can sit behind the one being dragged.)
+local function windowAt(pos)
+  local ok, element = pcall(hs.axuielement.systemElementAtPosition, pos)
+  if ok and element then
+    local axWin = element:attributeValue("AXWindow")
+    if not axWin and element:attributeValue("AXRole") == "AXWindow" then axWin = element end
+    local app = axWin and hs.application.applicationForPID(axWin:pid())
+    if app then
+      local title = axWin:attributeValue("AXTitle")
+      local point = hs.geometry.point(pos)
+      local fallback
+      for _, w in ipairs(app:allWindows()) do
+        if point:inside(w:frame()) then
+          if w:title() == title then return w end
+          fallback = fallback or w
+        end
+      end
+      if fallback then return fallback end
+    end
+  end
+  -- Backup method: the frontmost window that contains the mouse.
+  local point = hs.geometry.point(pos)
   for _, w in ipairs(hs.window.orderedWindows()) do
-    if pos:inside(w:frame()) then return w end
+    if point:inside(w:frame()) then return w end
   end
   return nil
 end
@@ -67,7 +89,7 @@ end
 local function hideOverlay()
   if overlay then overlay:destroy() end
   overlay = nil
-  if drag then drag.target, drag.anchor = nil, nil end
+  if drag then drag.target, drag.span = nil, nil end
 end
 
 local function showOverlay(screen, zones)
@@ -89,20 +111,17 @@ local function tick()
   end
   if drag.ignored then return end
 
-  -- Step 1: work out which window is under the mouse (once per drag).
-  if not drag.win then
-    local win = windowUnderMouse()
-    local allowed, why = ctx.guard.canTouch(win, ctx.cfg)
+  -- Step 1: check the window being dragged may be moved (once per drag).
+  if not drag.win then return end  -- still being looked up
+  if not drag.checked then
+    drag.checked = true
+    local allowed, why = ctx.guard.canTouch(drag.win, ctx.cfg)
     if not allowed then
       drag.ignored = true
       ctx.log.d("Not snapping: " .. tostring(why))
       return
     end
-    drag.win = win
-    drag.lastFrame = win:frame()
-    drag.lastMouse = hs.mouse.absolutePosition()
-    drag.idleTicks = 0
-    return
+    ctx.log.d(string.format("Dragging %s - \"%s\"", drag.win:application():name(), drag.win:title()))
   end
 
   -- Step 2: confirm the window itself is moving (so we never react to
@@ -123,6 +142,8 @@ local function tick()
       if mouseMoved then drag.idleTicks = drag.idleTicks + 1 end
       if drag.idleTicks > 6 then drag.ignored = true end  -- mouse moves, window doesn't
     end
+    ctx.log.v(string.format("move check: frame %s,%s last %s,%s idle=%d moving=%s ignored=%s",
+      f.x, f.y, last.x, last.y, drag.idleTicks, tostring(drag.moving), tostring(drag.ignored)))
     drag.lastFrame, drag.lastMouse = f, m
     if not drag.moving then return end
   end
@@ -131,7 +152,7 @@ local function tick()
   local screen = hs.mouse.getCurrentScreen()
   if not screen then return end
   local zones = ctx:zonesFor(screen)
-  if not zones or #zones == 0 then
+  if zones == nil then   -- snapping is switched off (e.g. "Off" mode)
     hideOverlay()
     return
   end
@@ -140,6 +161,15 @@ local function tick()
   end
 
   local mouse = hs.mouse.absolutePosition()
+
+  -- Mouse at the very top of the screen (or on the menu bar): Full screen zone.
+  if mouse.y <= ctx.geometry.usableFrame(screen).y + FULL_STRIP then
+    overlay:highlight({}, true)
+    drag.span = nil
+    drag.target = { screen = screen, zone = ctx.geometry.FULL }
+    return
+  end
+
   local index = ctx.geometry.zoneAt(screen, zones, mouse)
   if not index then
     overlay:highlight({})
@@ -148,12 +178,13 @@ local function tick()
   end
 
   if spanning then
-    drag.anchor = drag.anchor or index
-    local box = ctx.geometry.union(zones[drag.anchor], zones[index])
-    overlay:highlight(ctx.geometry.zonesInside(zones, box))
-    drag.target = { screen = screen, zone = box }
+    -- Every zone you pass over while holding the span key joins the span.
+    -- Let go of the span key to start over.
+    drag.span = drag.span and ctx.geometry.union(drag.span, zones[index]) or zones[index]
+    overlay:highlight(ctx.geometry.zonesInside(zones, drag.span))
+    drag.target = { screen = screen, zone = drag.span }
   else
-    drag.anchor = nil
+    drag.span = nil
     overlay:highlight({ index })
     drag.target = { screen = screen, zone = zones[index] }
   end
@@ -169,6 +200,10 @@ end
 local function finish(d, flags)
   local snapping = readModifiers(flags or {})
   local target = d and d.target
+  if d then
+    ctx.log.d(string.format("Drop: moving=%s snapKey=%s target=%s", tostring(d.moving),
+      tostring(snapping), target and hs.inspect(target.zone, { newline = "" }) or "none"))
+  end
   hideOverlay()
   if not (d and d.moving and snapping and target) then return end
 
@@ -184,13 +219,34 @@ end
 ---------------------------------------------------------------------------
 local types = hs.eventtap.event.types
 
+-- Work out which window a drag started on. Runs right after the drag
+-- begins, using the spot where the mouse button was pressed, because a fast
+-- drag can leave the pointer ahead of the window.
+local function identifyWindow(d)
+  if drag ~= d then return end  -- that drag already ended
+  local win = windowAt(d.startPos)
+  if not win then
+    d.ignored = true
+    return
+  end
+  d.win = win
+  d.lastFrame = win:frame()
+  d.lastMouse = hs.mouse.absolutePosition()
+  d.idleTicks = 0
+end
+
 local function onEvent(e)
   local t = e:getType()
   if t == types.leftMouseDown then
-    drag = { flags = e:getFlags() }
+    drag = { flags = e:getFlags(), startPos = e:location() }
   elseif t == types.leftMouseDragged then
-    if not drag then drag = {} end
+    if not drag then drag = { startPos = e:location() } end
     drag.flags = e:getFlags()
+    if not drag.lookupStarted then
+      drag.lookupStarted = true
+      local d = drag
+      hs.timer.doAfter(0, function() identifyWindow(d) end)
+    end
     if not ticker then ticker = hs.timer.doEvery(TICK, tick) end
   elseif t == types.flagsChanged then
     if drag then drag.flags = e:getFlags() end
