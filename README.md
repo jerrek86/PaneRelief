@@ -123,7 +123,7 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
-| `gap` | Space between windows and screen edges, in points | `8` |
+| `gap` | Space between windows and screen edges, in points. Neighbouring windows split it, so the space between them matches the edges | `2` |
 | `snapModifier` | Key to hold while dragging to show zones | `"shift"` |
 | `spanModifier` | Extra key to stretch across zones | `"cmd"` |
 | `snapInOffMode` | Keep Shift-drag working in Auto Snap Off mode | `true` |
