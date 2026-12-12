@@ -13,7 +13,7 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 - [x] Stage 1: config file, test layout, Shift-drag snapping on all displays
 - [x] Stage 2: modes, menu bar icon, mode hotkeys, Full screen zone
 - [x] Stage 3: app rules, "Arrange all", ignore list
-- [ ] Stage 4: per-display layouts
+- [x] Stage 4: per-display layouts
 - [ ] Stage 5: visual zone editor
 - [ ] Stage 6: keyboard zone shortcuts, custom shortcuts, polish
 
@@ -63,6 +63,19 @@ Rules are applied only at these moments, so ZoneSnap never fights you after you 
 - **Switching to a mode** that has `arrangeOnSwitch` turned on.
 
 Nothing is placed automatically in **Auto Snap Off**.
+
+### Screens
+
+Every screen has its own layout in every mode, so your laptop and an external monitor can be set up completely differently in Work. Screens are recognised by a permanent ID, so layouts survive unplugging, and they're waiting for you when the screen comes back.
+
+Manage them under **▦ → Screens in _Mode_**:
+
+- **Reset to the starter layout**
+- **Copy layout from** another screen. Zones are percentages, so they fit any size.
+- **Leave this screen alone in _Mode_**: no zones and no automatic placement on that screen in that mode. Shift-drag there offers only Full screen.
+- **Forget this screen…** (unplugged screens only) deletes its layouts and rules.
+
+Two identical monitors are labelled "(left)" and "(right)".
 
 ### Apps ZoneSnap never touches
 

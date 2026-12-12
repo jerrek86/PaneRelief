@@ -68,6 +68,15 @@ function M.new(ctx, screen, zones, gap)
     })
   end
 
+  -- No zones on this screen in this mode: say so (Full screen still works).
+  if #zones == 0 then
+    self.canvas:appendElements({
+      type = "text", text = "No zones on this screen in this mode\n(▦ menu → Screens to add some)",
+      textSize = 22, textColor = STYLE.text, textAlignment = "center",
+      frame = { x = 0, y = area.h / 2 - 30, w = area.w, h = 70 },
+    })
+  end
+
   -- A small tab at the top centre hinting "drag up here for Full screen".
   local tabW, tabH = 190, 26
   self.canvas:appendElements({

@@ -35,12 +35,12 @@ local function chooseZoneFor(app)
     local d = mode.displays[uuid]
     for i, zone in ipairs((d and d.zones) or {}) do
       choices[#choices + 1] = {
-        text = "Zone " .. i .. "  ·  " .. screen:name(),
+        text = "Zone " .. i .. "  ·  " .. ctx.displays.labelFor(screen),
         subText = describe(zone), uuid = uuid, zone = i,
       }
     end
     choices[#choices + 1] = {
-      text = "Full screen  ·  " .. screen:name(),
+      text = "Full screen  ·  " .. ctx.displays.labelFor(screen),
       subText = "the whole usable area", uuid = uuid, zone = "full",
     }
   end
@@ -72,6 +72,99 @@ local function rulesSubmenu(mode)
   if #items == 0 then
     items[1] = { title = "No app rules yet", disabled = true }
   end
+  return items
+end
+
+-- After changing a screen's layout, warn about rules whose zone is gone.
+local function warnBrokenRules(uuid)
+  local broken = ctx.displays.brokenRules(uuid)
+  if #broken == 0 then return end
+  local lines = {}
+  for _, b in ipairs(broken) do
+    lines[#lines + 1] = string.format("%s → zone %s (%s)", tostring(b.rule.app), tostring(b.rule.zone), b.mode.name)
+  end
+  hs.alert.show("These app rules point at zones that no longer exist:\n"
+    .. table.concat(lines, "\n") .. "\nThey'll be skipped until you change them.", 6)
+end
+
+-- Submenu for managing each screen's layout in the current mode.
+local function screensSubmenu(mode)
+  local items = {}
+  local uuids = {}
+  for uuid in pairs(ctx.cfg.knownDisplays) do uuids[#uuids + 1] = uuid end
+  table.sort(uuids, function(a, b)   -- connected screens first
+    local ca, cb = ctx.displays.screenFor(a) ~= nil, ctx.displays.screenFor(b) ~= nil
+    if ca ~= cb then return ca end
+    return ctx.cfg.knownDisplays[a] < ctx.cfg.knownDisplays[b]
+  end)
+
+  for _, uuid in ipairs(uuids) do
+    local name = ctx.cfg.knownDisplays[uuid]
+    local connected = ctx.displays.screenFor(uuid) ~= nil
+    local count = ctx.displays.zoneCount(mode, uuid)
+    local sub = {}
+
+    -- Summary across all modes
+    local parts = {}
+    for _, m in ipairs(ctx.modes.list()) do
+      if m.id ~= "off" then
+        local c = ctx.displays.zoneCount(m, uuid)
+        parts[#parts + 1] = m.name .. ": " .. (c and (c .. (c == 1 and " zone" or " zones")) or "left alone")
+      end
+    end
+    sub[#sub + 1] = { title = table.concat(parts, "  ·  "), disabled = true }
+    sub[#sub + 1] = { title = "-" }
+    sub[#sub + 1] = { title = "In " .. mode.name .. ":", disabled = true }
+
+    sub[#sub + 1] = {
+      title = count and "Reset to the starter layout" or "Give it the starter layout",
+      fn = function()
+        ctx.displays.resetLayout(mode, uuid)
+        hs.alert.show(name .. ": starter layout (" .. mode.name .. ")", 1.5)
+        warnBrokenRules(uuid)
+      end,
+    }
+    for _, other in ipairs(uuids) do
+      if other ~= uuid and ctx.displays.zoneCount(mode, other) then
+        sub[#sub + 1] = {
+          title = "Copy layout from " .. ctx.cfg.knownDisplays[other],
+          fn = function()
+            ctx.displays.copyLayout(mode, other, uuid)
+            hs.alert.show(name .. ": copied layout from " .. ctx.cfg.knownDisplays[other], 1.5)
+            warnBrokenRules(uuid)
+          end,
+        }
+      end
+    end
+    if count then
+      sub[#sub + 1] = {
+        title = "Leave this screen alone in " .. mode.name,
+        fn = function()
+          ctx.displays.removeLayout(mode, uuid)
+          hs.alert.show(name .. ": no zones in " .. mode.name, 1.5)
+        end,
+      }
+    end
+    if not connected then
+      sub[#sub + 1] = { title = "-" }
+      sub[#sub + 1] = {
+        title = "Forget this screen…",
+        fn = function()
+          local answer = hs.dialog.blockAlert("Forget " .. name .. "?",
+            "Its layouts and app rules in every mode will be deleted. "
+            .. "If you plug it in again it gets the starter layouts.", "Forget", "Cancel")
+          if answer == "Forget" then ctx.displays.forget(uuid) end
+        end,
+      }
+    end
+
+    items[#items + 1] = {
+      title = name .. (connected and "" or "  (not connected)")
+        .. "  —  " .. (count and (count .. (count == 1 and " zone" or " zones")) or "left alone"),
+      menu = sub,
+    }
+  end
+  if #items == 0 then items[1] = { title = "No screens yet", disabled = true } end
   return items
 end
 
@@ -121,6 +214,7 @@ local function buildMenu()
   end
   if not off then
     items[#items + 1] = { title = "App rules in " .. current.name, menu = rulesSubmenu(current) }
+    items[#items + 1] = { title = "Screens in " .. current.name, menu = screensSubmenu(current) }
   end
   items[#items + 1] = { title = "Edit zones…  (coming in Stage 5)", disabled = true }
 
@@ -142,6 +236,8 @@ function M.update()
   bar:setTitle("▦ " .. mode.name)
   bar:setTooltip("ZoneSnap: " .. mode.name .. " mode")
 end
+
+M._buildMenu = function() return buildMenu() end  -- for testing
 
 function M.start()
   if bar then bar:delete() end

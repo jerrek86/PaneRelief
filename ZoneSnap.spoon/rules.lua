@@ -64,14 +64,15 @@ end
 function M.targetFrame(mode, rule)
   local screen = screenFor(rule)
   if not screen then return nil, "its screen isn't connected" end
+  -- A screen with no layout in this mode is left alone completely.
+  local d = mode.displays and mode.displays[screen:getUUID()]
+  if not d or not d.zones then
+    return nil, "that screen is left alone in " .. mode.name
+  end
   local zone
   if lower(rule.zone) == "full" then
     zone = ctx.geometry.FULL
   else
-    local d = mode.displays and mode.displays[screen:getUUID()]
-    if not d or not d.zones or #d.zones == 0 then
-      return nil, "that screen has no layout in " .. mode.name
-    end
     zone = d.zones[tonumber(rule.zone) or -1]
     if not zone then return nil, "zone " .. tostring(rule.zone) .. " doesn't exist" end
   end
