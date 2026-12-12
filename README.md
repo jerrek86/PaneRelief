@@ -69,7 +69,7 @@ Nothing is placed automatically in **Auto Snap Off**.
 
 Press **Ctrl + Option + E** (or **▦ → Edit _Mode_ zones…**). The screen under the mouse dims and shows its zones for the current mode. In Auto Snap Off it edits the mode you were in before.
 
-- **Orange guides** split the screen into cells. Drag a guide to move it; near 25%, 33.3%, 50%, 66.6% or 75% it clicks into place (hold **Option** to place it freely). Zones that touch a guide move with it. Drop a guide on the screen edge to remove it. Add guides with the toolbar buttons, or press **V** / **H** to add one where the mouse is.
+- **Orange guides** split the screen into cells. Drag a guide to move it; near 25%, 33.3%, 50%, 66.6% or 75% it clicks into place (hold **Option** to place it freely). Zones that touch a guide move with it. To remove a guide, **right-click** it, hover over it and press **Delete**, or drag it onto the screen edge. Your zones stay where they are. Add guides with the toolbar buttons, or press **V** / **H** to add one where the mouse is.
 - **Cells** (press **C**): click a cell to make it a zone, or drag across several cells to merge them into one.
 - **Draw** (press **D**): drag on an empty spot to draw any rectangle. Its edges snap to guides, other zones and the screen edges. Zones may overlap; the smaller one wins when you snap.
 - **Presets** load as guides you can then adjust: Halves, Thirds, Quarters, ¼ · ½ · ¼, ¾ · ¼ and 2 × 2 (keys **1–6**).

@@ -13,9 +13,10 @@
 --
 -- Guides can be dragged anywhere. Near 25%, 33.3%, 50%, 66.6% or 75% they
 -- snap into place (hold Option while dragging to stop that). Drop a guide
--- at the screen edge to remove it.
+-- at the screen edge, or right-click it, to remove it (zones stay put).
 --
--- Keyboard: Esc cancel · Return save · Delete removes the selected zone ·
+-- Keyboard: Esc cancel · Return save · Delete removes the guide under the
+-- mouse, or else the selected zone ·
 -- Cmd+Z undo · C cells · D draw · V / H add a guide at the mouse ·
 -- T moves the toolbar · 1-6 load a preset.
 --
@@ -267,6 +268,16 @@ local function biggestGapMiddle(list)
   return at
 end
 
+-- Remove one guide. Zones stay exactly where they are.
+local function removeGuide(axis, i)
+  local list = axis == "vertical" and E.guides.vertical or E.guides.horizontal
+  if not list[i] then return end
+  pushUndo()
+  table.remove(list, i)
+  E.hover = nil
+  toast("Guide removed", 1)
+end
+
 local function addGuide(axis, atPct)
   pushUndo()
   local list = axis == "v" and E.guides.vertical or E.guides.horizontal
@@ -499,7 +510,9 @@ local function onKey(e)
   if key == "escape" then
     if E.drag then E.drag, E.preview = nil, nil; redraw() else M.close() end
   elseif key == "return" or key == "padenter" then save()
-  elseif key == "delete" or key == "forwarddelete" then deleteSelected()
+  elseif key == "delete" or key == "forwarddelete" then
+    if E.hover and E.hover.kind == "guide" then removeGuide(E.hover.axis, E.hover.i)
+    else deleteSelected() end
   elseif key == "c" then E.tool = "cells"; redraw()
   elseif key == "d" then E.tool = "draw"; redraw()
   elseif key == "t" then E.toolbarTop = not E.toolbarTop; redraw()
@@ -539,8 +552,8 @@ local function onMouseDown(cx, cy, clicks)
     for _, z in ipairs(E.zones) do
       local a1 = g.axis == "vertical" and z.x or z.y
       local a2 = a1 + (g.axis == "vertical" and z.w or z.h)
-      if math.abs(a1 - value) < 0.1 then attached[#attached + 1] = { zone = z, side = "start", far = a2 } end
-      if math.abs(a2 - value) < 0.1 then attached[#attached + 1] = { zone = z, side = "end", far = a1 } end
+      if math.abs(a1 - value) < 0.1 then attached[#attached + 1] = { zone = z, side = "start", far = a2, orig = copy(z) } end
+      if math.abs(a2 - value) < 0.1 then attached[#attached + 1] = { zone = z, side = "end", far = a1, orig = copy(z) } end
     end
     E.drag = { kind = "guide", axis = g.axis, i = g.i, startedUndo = false, attached = attached }
     return
@@ -593,6 +606,19 @@ local function onMouseDragged(cx, cy, flags)
     p = math.max(0, math.min(100, p))
     if not flags.alt then   -- Option = no magnetic snapping
       p = tools.snapTo(p, tools.SNAPS, math.max(0.8, d.axis == "vertical" and pctX(12) or pctY(12)))
+    end
+    -- Dragged onto the screen edge: the guide will be removed when you let
+    -- go, and zones that were following it go back to where they started.
+    d.removing = (p <= 1 or p >= 99)
+    E.removingGuide = d.removing
+    if d.removing then
+      list[d.i] = p
+      for _, a in ipairs(d.attached) do
+        local z, o = a.zone, a.orig
+        z.x, z.y, z.w, z.h = o.x, o.y, o.w, o.h
+      end
+      redraw()
+      return
     end
     -- keep attached zones at least MIN_SIZE big
     for _, a in ipairs(d.attached) do
@@ -662,8 +688,8 @@ local function onMouseUp(cx, cy)
 
   if d.kind == "guide" then
     local list = d.axis == "vertical" and E.guides.vertical or E.guides.horizontal
-    local p = list[d.i]
-    if p and (p <= 1 or p >= 99) then
+    E.removingGuide = nil
+    if d.removing then
       table.remove(list, d.i)
       toast("Guide removed", 1)
     end
@@ -710,7 +736,10 @@ local function handle(e)
   local onOurScreen = cx >= 0 and cy >= 0 and cx <= E.full.w and cy <= E.full.h
   if not onOurScreen and not E.drag then return false end
 
-  if t == types.leftMouseDown then
+  if t == types.rightMouseDown then
+    local g = not E.drag and guideAt(cx, cy)
+    if g then removeGuide(g.axis, g.i); updateHover(cx, cy) end
+  elseif t == types.leftMouseDown then
     local clicks = e:getProperty(hs.eventtap.event.properties.mouseEventClickState)
     onMouseDown(cx, cy, clicks)
   elseif t == types.leftMouseDragged then

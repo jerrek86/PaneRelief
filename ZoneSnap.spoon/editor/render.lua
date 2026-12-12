@@ -119,7 +119,7 @@ local function hintText(E)
   end
   if E.tool == "cells" then
     return "Click a cell to make it a zone  ·  drag across cells to merge them  ·  "
-      .. "drag the orange guides to move them (drop at the edge to remove)"
+      .. "drag the orange guides to move them  ·  right-click a guide to remove it"
   end
   return "Drag on an empty spot to draw a zone (edges snap to guides and other zones)  ·  "
     .. "click a zone to select it"
@@ -242,7 +242,7 @@ function R.elements(E, presets)
                           center = { x = x, y = a.y + 10 }, radius = hot and 7 or 5 }
         if hot then
           els[#els + 1] = rect({ x = x - 32, y = a.y + 22, w = 64, h = 22 }, C.panel, color, 1, 6)
-          els[#els + 1] = text(pct(g), { x = x - 32, y = a.y + 25, w = 64, h = 20 }, 12, C.text)
+          els[#els + 1] = text((E.removingGuide and E.drag and E.drag.axis == axis and E.drag.i == i) and "Remove" or pct(g), { x = x - 32, y = a.y + 25, w = 64, h = 20 }, 12, C.text)
         end
       else
         local y = toY(E, g)
@@ -251,7 +251,7 @@ function R.elements(E, presets)
                           center = { x = a.x + 10, y = y }, radius = hot and 7 or 5 }
         if hot then
           els[#els + 1] = rect({ x = a.x + 22, y = y - 11, w = 64, h = 22 }, C.panel, color, 1, 6)
-          els[#els + 1] = text(pct(g), { x = a.x + 22, y = y - 8, w = 64, h = 20 }, 12, C.text)
+          els[#els + 1] = text((E.removingGuide and E.drag and E.drag.axis == axis and E.drag.i == i) and "Remove" or pct(g), { x = a.x + 22, y = y - 8, w = 64, h = 20 }, 12, C.text)
         end
       end
     end
