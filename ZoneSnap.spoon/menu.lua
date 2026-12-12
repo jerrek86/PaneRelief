@@ -216,7 +216,24 @@ local function buildMenu()
     items[#items + 1] = { title = "App rules in " .. current.name, menu = rulesSubmenu(current) }
     items[#items + 1] = { title = "Screens in " .. current.name, menu = screensSubmenu(current) }
   end
-  items[#items + 1] = { title = "Edit zones…  (coming in Stage 5)", disabled = true }
+  -- Zone editor: one entry per connected screen
+  local editKeys = ctx.hotkeys.pretty(ctx:settings().hotkeys.editor)
+  local screens = hs.screen.allScreens()
+  local editMode = off and (ctx.modes.get(ctx.cfg.lastMode) or current) or current
+  if #screens == 1 then
+    items[#items + 1] = {
+      title = "Edit " .. editMode.name .. " zones…" .. (editKeys ~= "" and ("   " .. editKeys) or ""),
+      fn = function() ctx.editor.open(screens[1]) end,
+    }
+  else
+    local sub = {}
+    for _, screen in ipairs(screens) do
+      sub[#sub + 1] = { title = ctx.displays.labelFor(screen), fn = function() ctx.editor.open(screen) end }
+    end
+    sub[#sub + 1] = { title = "-" }
+    sub[#sub + 1] = { title = (editKeys ~= "" and (editKeys .. " opens it on the screen under the mouse") or ""), disabled = true }
+    items[#items + 1] = { title = "Edit " .. editMode.name .. " zones on…", menu = sub }
+  end
 
   -- Housekeeping
   items[#items + 1] = { title = "-" }

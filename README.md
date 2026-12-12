@@ -14,7 +14,7 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 - [x] Stage 2: modes, menu bar icon, mode hotkeys, Full screen zone
 - [x] Stage 3: app rules, "Arrange all", ignore list
 - [x] Stage 4: per-display layouts
-- [ ] Stage 5: visual zone editor
+- [x] Stage 5: visual zone editor
 - [ ] Stage 6: keyboard zone shortcuts, custom shortcuts, polish
 
 ## Install
@@ -44,6 +44,7 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 | Work / Watch / Gaming mode | **Ctrl + Option + 1 / 2 / 3** |
 | Auto Snap Off | **Ctrl + Option + 0** |
 | Arrange all | **Ctrl + Option + A**: moves every open app that has a rule into its zone |
+| Edit zones | **Ctrl + Option + E**: opens the zone editor on the screen under the mouse |
 
 The menu bar shows **▦ and the current mode**. Click it to switch modes, run Arrange all, set up app rules, open the settings file or reload it.
 
@@ -63,6 +64,21 @@ Rules are applied only at these moments, so ZoneSnap never fights you after you 
 - **Switching to a mode** that has `arrangeOnSwitch` turned on.
 
 Nothing is placed automatically in **Auto Snap Off**.
+
+### Editing zones
+
+Press **Ctrl + Option + E** (or **▦ → Edit _Mode_ zones…**). The screen under the mouse dims and shows its zones for the current mode. In Auto Snap Off it edits the mode you were in before.
+
+- **Orange guides** split the screen into cells. Drag a guide to move it; near 25%, 33.3%, 50%, 66.6% or 75% it clicks into place (hold **Option** to place it freely). Zones that touch a guide move with it. Drop a guide on the screen edge to remove it. Add guides with the toolbar buttons, or press **V** / **H** to add one where the mouse is.
+- **Cells** (press **C**): click a cell to make it a zone, or drag across several cells to merge them into one.
+- **Draw** (press **D**): drag on an empty spot to draw any rectangle. Its edges snap to guides, other zones and the screen edges. Zones may overlap; the smaller one wins when you snap.
+- **Presets** load as guides you can then adjust: Halves, Thirds, Quarters, ¼ · ½ · ¼, ¾ · ¼ and 2 × 2 (keys **1–6**).
+- **Click a zone** to select it. Drag its edges or corners to resize it, or in Draw mode drag it to move it. **Delete** removes it. Zones are numbered left to right.
+- **Assign app…** (or double-click a zone) picks an app from the ones running, or type any name. That's the app's rule in this mode. App rules follow their zone when zones are renumbered or merged.
+- **Undo** with **Cmd + Z**. **T** moves the toolbar to the top or bottom.
+- **Save** (or **Return**) writes the layout. **Cancel** (or **Esc**) throws your changes away.
+
+Zones are saved as percentages of the screen's usable area (below the menu bar, beside the Dock), so a layout fits any resolution.
 
 ### Screens
 
@@ -86,7 +102,7 @@ Two identical monitors are labelled "(left)" and "(right)".
 
 ### Modes
 
-Each mode has its own zones on each screen and (from Stage 3) its own app rules.
+Each mode has its own zones on each screen and its own app rules.
 
 | Mode | Starter layout |
 | --- | --- |
@@ -115,6 +131,7 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `ignoreApps` | App names ZoneSnap never moves | System Settings, Alfred, … |
 | `modes[].hotkey` | Shortcut for that mode, e.g. `"ctrl+alt+1"`. Modifiers: `ctrl`, `alt` (option), `cmd`, `shift`. `""` = none | `ctrl+alt+1/2/3/0` |
 | `hotkeys.arrangeAll` | Shortcut for Arrange all | `"ctrl+alt+a"` |
+| `hotkeys.editor` | Shortcut for the zone editor | `"ctrl+alt+e"` |
 | `modes[].arrangeOnSwitch` | Run "Arrange all" when switching to that mode | `false` |
 | `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows | none |
 | `modes[].displays` | Zones per screen, keyed by the screen's ID, with its name as `label` | starter layouts |

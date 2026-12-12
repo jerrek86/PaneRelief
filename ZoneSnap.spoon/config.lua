@@ -31,6 +31,7 @@ M.defaults = {
     -- set on each mode below.
     hotkeys = {
       arrangeAll = "ctrl+alt+a",  -- move every app with a rule into its zone
+      editor = "ctrl+alt+e",      -- open the zone editor on the screen under the mouse
     },
   },
   -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
@@ -100,7 +101,7 @@ local KEY_ORDER = {
   "version", "settings", "ignoreApps", "activeMode", "lastMode", "modes",
   "knownDisplays",
   "gap", "snapModifier", "spanModifier", "snapInOffMode", "showModeNotice",
-  "hotkeys", "arrangeAll", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
+  "hotkeys", "arrangeAll", "editor", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
   "guides", "vertical", "horizontal", "zones", "rules", "app", "display",
   "zone", "x", "y", "w", "h", "wide", "standard",
 }
@@ -141,6 +142,16 @@ local function encode(v, indent, parentKey)
     return OBJECT_KEYS[parentKey] and "{}" or "[]"
   end
   if list then
+    -- Lists of plain numbers or words (like guide positions) go on one line.
+    local plain = true
+    for _, x in ipairs(v) do
+      if type(x) == "table" or type(x) == "string" then plain = false end
+    end
+    if plain then
+      local parts = {}
+      for _, x in ipairs(v) do parts[#parts + 1] = encode(x, 0, parentKey) end
+      return "[" .. table.concat(parts, ", ") .. "]"
+    end
     -- Short lists of plain values (like zone rectangles) stay on one line.
     local simple = true
     for _, x in ipairs(v) do

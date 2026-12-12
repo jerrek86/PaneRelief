@@ -27,6 +27,17 @@ M.starters = {
   },
 }
 
+-- Starter layouts in the zone editor. Each loads as editable guides, with
+-- one zone per cell. Keys 1-6 in the editor load them in this order.
+M.editor = {
+  { id = "halves",   label = "Halves",   vertical = { 50 } },
+  { id = "thirds",   label = "Thirds",   vertical = { 100 / 3, 200 / 3 } },
+  { id = "quarters", label = "Quarters", vertical = { 25, 50, 75 } },
+  { id = "focus",    label = "¼ · ½ · ¼", vertical = { 25, 75 } },
+  { id = "main",     label = "¾ · ¼",    vertical = { 75 } },
+  { id = "grid",     label = "2 × 2",    vertical = { 50 }, horizontal = { 50 } },
+}
+
 -- A copy of the starter layout for a mode on a screen shape.
 -- Modes you add yourself get the "work" starter.
 function M.starterFor(modeId, wide)

@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "ZoneSnap"
-obj.version = "0.3.0"
+obj.version = "0.5.0"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/"  -- filled in once the repo name is final
@@ -25,6 +25,7 @@ obj.log = hs.logger.new("ZoneSnap", "info")
 
 -- Load the other files in this folder.
 local spoonPath = hs.spoons.scriptPath()
+obj.spoonPath = spoonPath
 local function load(name) return dofile(spoonPath .. name .. ".lua") end
 
 function obj:init()
@@ -41,7 +42,10 @@ function obj:init()
   self.menu     = load("menu")
   self.rules    = load("rules")
   self.snapping = load("snapping")
-  for _, m in ipairs({ self.windows, self.displays, self.modes, self.menu, self.rules }) do m.init(self) end
+  self.editor   = load("editor/editor")
+  for _, m in ipairs({ self.windows, self.displays, self.modes, self.menu, self.rules, self.editor }) do
+    m.init(self)
+  end
   return self
 end
 
@@ -69,6 +73,8 @@ function obj:bindHotkeys()
   local keys = self:settings().hotkeys or {}
   list[#list + 1] = { keys = keys.arrangeAll, label = "Arrange all",
                       fn = function() self.rules.arrangeAll() end }
+  list[#list + 1] = { keys = keys.editor, label = "Zone editor",
+                      fn = function() self.editor.open() end }
   self.hotkeys.bindAll(list, self.log)
 end
 
@@ -107,6 +113,7 @@ function obj:start()
 end
 
 function obj:stop()
+  self.editor.close()
   self.snapping.stop()
   self.hotkeys.unbindAll()
   self.menu.stop()
