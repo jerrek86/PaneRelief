@@ -32,11 +32,15 @@ M.defaults = {
     hotkeys = {
       arrangeAll = "ctrl+alt+a",  -- move every app with a rule into its zone
       editor = "ctrl+alt+e",      -- open the zone editor on the screen under the mouse
+      fullScreen = "ctrl+alt+f",  -- make the window you're using fill the screen (with the gap)
     },
   },
   -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
   ignoreApps = { "System Settings", "Alfred", "Raycast", "1Password",
                  "Archive Utility", "Installer", "Software Update" },
+  -- Your own keyboard shortcuts. Easiest to add from the menu bar:
+  -- ▦ → Keyboard shortcuts → Add a shortcut… (details in shortcuts.lua)
+  shortcuts = {},
   activeMode = "work",       -- the mode you're in right now
   lastMode = "work",         -- the mode before "Auto Snap Off" (its zones are used there)
   -- Each mode has its own keyboard shortcut, zones and app rules.
@@ -44,7 +48,7 @@ M.defaults = {
   --           Set to "" to have no shortcut.
   --   arrangeOnSwitch: true = run "Arrange all" when you switch to this mode
   --   displays: zones for each screen, keyed by the screen's ID
-  --   rules: which apps go into which zone (Stage 3)
+  --   rules: which apps go into which zone
   modes = {
     { id = "work",   name = "Work",   hotkey = "ctrl+alt+1", arrangeOnSwitch = false, displays = {}, rules = {} },
     { id = "watch",  name = "Watch",  hotkey = "ctrl+alt+2", arrangeOnSwitch = false, displays = {}, rules = {} },
@@ -98,12 +102,12 @@ end
 -- (Hammerspoon's built-in encoder shuffles them randomly.)
 ---------------------------------------------------------------------------
 local KEY_ORDER = {
-  "version", "settings", "ignoreApps", "activeMode", "lastMode", "modes",
+  "version", "settings", "ignoreApps", "shortcuts", "activeMode", "lastMode", "modes",
   "knownDisplays",
   "gap", "snapModifier", "spanModifier", "snapInOffMode", "showModeNotice",
-  "hotkeys", "arrangeAll", "editor", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
+  "hotkeys", "arrangeAll", "editor", "fullScreen", "keys", "action", "id", "name", "hotkey", "arrangeOnSwitch", "displays", "label",
   "guides", "vertical", "horizontal", "zones", "rules", "app", "display",
-  "zone", "x", "y", "w", "h", "wide", "standard",
+  "zone", "onlyWhen", "x", "y", "w", "h", "wide", "standard",
 }
 local KEY_RANK = {}
 for i, k in ipairs(KEY_ORDER) do KEY_RANK[k] = i end
@@ -251,6 +255,8 @@ local function sanitize(cfg)
     end
   end
   if type(cfg.knownDisplays) ~= "table" then cfg.knownDisplays = {} end
+  if type(cfg.shortcuts) ~= "table" then cfg.shortcuts = {} end
+  if type(s.hotkeys) ~= "table" then s.hotkeys = deepCopy(M.defaults.settings.hotkeys) end
 end
 
 -- Returns the config table. Never fails: falls back to defaults if needed.

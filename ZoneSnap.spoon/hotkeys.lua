@@ -10,6 +10,7 @@
 
 local M = {}
 local bound = {}   -- shortcuts currently active
+local pending = {} -- shortcuts that failed to switch on; retried every few seconds
 local log
 local checker      -- timer that makes sure our shortcuts stay switched on
 
@@ -42,6 +43,14 @@ function M.parse(text)
   return { mods = mods, key = key }
 end
 
+-- The same shortcut always gives the same id, however it's written
+-- ("alt+ctrl+K" and "ctrl+option+k" -> "ctrl+alt+k"). nil if empty or invalid.
+function M.id(text)
+  local hk = M.parse(text)
+  if not hk then return nil end
+  return table.concat(hk.mods, "+") .. "+" .. hk.key
+end
+
 -- Nice display form, e.g. "⌃⌥1"
 function M.pretty(text)
   local hk = M.parse(text)
@@ -52,13 +61,32 @@ function M.pretty(text)
 end
 
 function M.unbindAll()
-  for _, hk in ipairs(bound) do hk:delete() end
-  bound = {}
+  for _, hk in ipairs(bound) do pcall(function() hk:delete() end) end
+  bound, pending = {}, {}
+end
+
+local function tryBind(hk, item)
+  local ok, result = pcall(hs.hotkey.bind, hk.mods, hk.key, function() item.fn(item) end)
+  if ok and result then
+    item._hk = result
+    bound[#bound + 1] = result
+    return true
+  end
+  return false
 end
 
 -- Every few seconds, switch back on any of our shortcuts that something
--- else switched off (and note it in the console).
+-- else switched off, and retry any that couldn't be switched on before.
 local function keepEnabled()
+  local still = {}
+  for _, p in ipairs(pending) do
+    if tryBind(p.hk, p.item) then
+      if log then log.i("Shortcut " .. M.pretty(p.item.keys) .. " (" .. p.item.label .. ") is working now") end
+    else
+      still[#still + 1] = p
+    end
+  end
+  pending = still
   local active = {}
   for _, h in ipairs(hs.hotkey.getHotkeys()) do active[h] = true end
   for _, hk in ipairs(bound) do
@@ -70,6 +98,8 @@ local function keepEnabled()
 end
 
 -- Bind a list of { keys = "ctrl+alt+1", label = "Work mode", fn = function }.
+-- fn is called with its own list entry; entry._hk is the live shortcut.
+-- An entry with `problem` set is reported instead of switched on.
 -- Problems (typos, two actions on the same keys, keys macOS refuses) are
 -- reported in one alert and in the Hammerspoon console.
 function M.bindAll(list, logger)
@@ -77,7 +107,9 @@ function M.bindAll(list, logger)
   M.unbindAll()
   local problems, used = {}, {}
   for _, item in ipairs(list) do
-    if item.keys and item.keys ~= "" then
+    if item.problem then
+      problems[#problems + 1] = item.label .. ": " .. item.problem
+    elseif item.keys and item.keys ~= "" then
       local hk, err = M.parse(item.keys)
       if not hk then
         problems[#problems + 1] = item.label .. ": " .. err
@@ -87,12 +119,11 @@ function M.bindAll(list, logger)
           problems[#problems + 1] = item.label .. " and " .. used[id]
             .. " both use " .. M.pretty(item.keys)
         else
-          local ok, result = pcall(hs.hotkey.bind, hk.mods, hk.key, item.fn)
-          if ok and result then
-            used[id] = item.label
-            bound[#bound + 1] = result
-          else
-            problems[#problems + 1] = item.label .. ": couldn't use " .. item.keys
+          used[id] = item.label
+          if not tryBind(hk, item) then
+            pending[#pending + 1] = { hk = hk, item = item }
+            problems[#problems + 1] = item.label .. ": couldn't switch on " .. M.pretty(item.keys)
+              .. " (will keep trying)"
           end
         end
       end

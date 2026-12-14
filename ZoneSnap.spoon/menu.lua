@@ -235,6 +235,9 @@ local function buildMenu()
     items[#items + 1] = { title = "Edit " .. editMode.name .. " zones on…", menu = sub }
   end
 
+  -- Keyboard shortcuts
+  items[#items + 1] = { title = "Keyboard shortcuts", menu = ctx.shortcutsMenu.submenu() }
+
   -- Housekeeping
   items[#items + 1] = { title = "-" }
   items[#items + 1] = {
@@ -255,6 +258,7 @@ function M.update()
 end
 
 M._buildMenu = function() return buildMenu() end  -- for testing
+M.describeZone = describe
 
 function M.start()
   if bar then bar:delete() end

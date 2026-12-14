@@ -14,10 +14,10 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "ZoneSnap"
-obj.version = "0.5.0"
+obj.version = "1.0.0"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
-obj.homepage = "https://github.com/"  -- filled in once the repo name is final
+obj.homepage = "https://github.com/jerrek86/ZoneSnap"
 
 -- Messages in the Hammerspoon console are tagged "ZoneSnap".
 -- Change "info" to "debug" to see why a window was or wasn't snapped.
@@ -43,7 +43,11 @@ function obj:init()
   self.rules    = load("rules")
   self.snapping = load("snapping")
   self.editor   = load("editor/editor")
-  for _, m in ipairs({ self.windows, self.displays, self.modes, self.menu, self.rules, self.editor }) do
+  self.shortcuts     = load("shortcuts")
+  self.recorder      = load("recorder")
+  self.shortcutsMenu = load("shortcutsmenu")
+  for _, m in ipairs({ self.windows, self.displays, self.modes, self.menu, self.rules, self.editor,
+                       self.shortcuts, self.recorder, self.shortcutsMenu }) do
     m.init(self)
   end
   return self
@@ -62,20 +66,10 @@ function obj:zonesFor(screen)
 end
 
 -- Turn on every keyboard shortcut listed in config.json.
+-- (Mode shortcuts, built-in actions and your custom shortcuts; see shortcuts.lua.)
 function obj:bindHotkeys()
-  local list = {}
-  for _, mode in ipairs(self.modes.list()) do
-    list[#list + 1] = {
-      keys = mode.hotkey, label = mode.name .. " mode",
-      fn = function() self.modes.switch(mode.id) end,
-    }
-  end
-  local keys = self:settings().hotkeys or {}
-  list[#list + 1] = { keys = keys.arrangeAll, label = "Arrange all",
-                      fn = function() self.rules.arrangeAll() end }
-  list[#list + 1] = { keys = keys.editor, label = "Zone editor",
-                      fn = function() self.editor.open() end }
-  self.hotkeys.bindAll(list, self.log)
+  if self.recorder.isOpen() then return end   -- recording a new shortcut right now
+  self.hotkeys.bindAll(self.shortcuts.bindingList(), self.log)
 end
 
 -- Apply the current config to everything (after loading or reloading it).
@@ -114,6 +108,7 @@ end
 
 function obj:stop()
   self.editor.close()
+  self.recorder.cancel()
   self.snapping.stop()
   self.hotkeys.unbindAll()
   self.menu.stop()

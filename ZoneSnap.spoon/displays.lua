@@ -68,11 +68,11 @@ function M.registerScreens()
     -- macOS briefly creates nameless placeholder screens (e.g. while
     -- monitors reconnect after sleep). Don't save those.
     if (screen:name() or "") == "" or not uuid then goto continue end
-    local wide = ctx.geometry.isWide(screen)
+    local shape = ctx.geometry.shape(screen)
     if not cfg.knownDisplays[uuid] then
       for _, mode in ipairs(cfg.modes) do
         if mode.id ~= "off" and not mode.displays[uuid] then
-          mode.displays[uuid] = { label = name, zones = ctx.presets.starterFor(mode.id, wide) }
+          mode.displays[uuid] = { label = name, zones = ctx.presets.starterFor(mode.id, shape) }
         end
       end
       ctx.log.i("New screen: " .. name .. " (" .. uuid .. ") - added starter layouts")
@@ -106,9 +106,9 @@ end
 -- Give a screen the starter layout for this mode.
 function M.resetLayout(mode, uuid)
   local screen = M.screenFor(uuid)
-  local wide = screen and ctx.geometry.isWide(screen) or false
+  local shape = screen and ctx.geometry.shape(screen) or "standard"
   mode.displays[uuid] = { label = ctx.cfg.knownDisplays[uuid] or "Display",
-                          zones = ctx.presets.starterFor(mode.id, wide) }
+                          zones = ctx.presets.starterFor(mode.id, shape) }
   save()
 end
 

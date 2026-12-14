@@ -93,10 +93,13 @@ function M.zonesInside(zones, box)
   return out
 end
 
--- Is the screen an ultrawide (at least twice as wide as it is tall)?
-function M.isWide(screen)
+-- The screen's shape: "wide" (ultrawide), "portrait" (turned on its side)
+-- or "standard". Used to pick starter layouts.
+function M.shape(screen)
   local f = screen:fullFrame()
-  return f.w / f.h >= 2
+  if f.w / f.h >= 2 then return "wide" end
+  if f.h > f.w then return "portrait" end
+  return "standard"
 end
 
 -- Are two rectangles the same, give or take a couple of points?

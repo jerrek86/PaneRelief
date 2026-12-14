@@ -26,6 +26,7 @@ local appWatcher
 local waiting = {}   -- apps we're waiting on for a first window (by process ID)
 local retries = {}   -- re-check timers for recently placed windows
 
+local holdOff = {}   -- app name -> time until which its launch rule is skipped
 local RETRY_TIMES = { 0.3, 0.6, 1.0, 1.5 }  -- seconds after placing
 local FIRST_WINDOW_TIMEOUT = 10              -- give up waiting after this long
 
@@ -95,7 +96,7 @@ end
 -- Place a window, then re-check a few times over ~1.5 seconds and put it
 -- back if the app moved it (many apps restore their last position just
 -- after opening). Stops early if you grab the window with the mouse.
-local function placeAndHold(win, frame)
+function M.placeAndHold(win, frame)
   local id = win:id()
   if retries[id] then for _, t in ipairs(retries[id]) do t:stop() end end
   ctx.windows.place(win, frame)
@@ -132,7 +133,7 @@ local function applyRules(mode, app, rules, firstOnly)
     if not win then break end
     local frame, why = M.targetFrame(mode, rule)
     if frame then
-      placeAndHold(win, frame)
+      M.placeAndHold(win, frame)
       placed = placed + 1
     else
       ctx.log.i(string.format("Rule for %s skipped: %s", app:name(), why))
@@ -145,9 +146,23 @@ end
 ---------------------------------------------------------------------------
 -- App launches
 ---------------------------------------------------------------------------
+-- Don't apply `name`'s launch rule for the next few seconds (a keyboard
+-- shortcut is opening it and decides where it goes).
+function M.holdOffLaunch(name, seconds)
+  holdOff[lower(name)] = hs.timer.secondsSinceEpoch() + (seconds or 5)
+end
+
+local function heldOff(app)
+  local now = hs.timer.secondsSinceEpoch()
+  for _, key in ipairs({ lower(app:name()), lower(app:bundleID()) }) do
+    if holdOff[key] and holdOff[key] > now then return true end
+  end
+  return false
+end
+
 local function onLaunch(app)
   if not app or ctx.modes.isOff() then return end
-  if M.isIgnored(app) then return end
+  if M.isIgnored(app) or heldOff(app) then return end
   local mode = ctx.modes.current()
   local rules = M.rulesFor(mode, app)
   if #rules == 0 then return end

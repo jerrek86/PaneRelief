@@ -4,24 +4,23 @@ A FancyZones-style window manager for macOS, built as a [Hammerspoon](https://ww
 
 Hold **Shift** while dragging a window and your zones fade in. Drop the window on a zone and it snaps into place. Works on any display, resolution and arrangement.
 
-> 🚧 Work in progress. Being built in stages; see the status list below.
-
 ![Demo](docs/demo.gif) <!-- placeholder: demo GIF coming soon -->
 
-## Status
+**Features**
 
-- [x] Stage 1: config file, test layout, Shift-drag snapping on all displays
-- [x] Stage 2: modes, menu bar icon, mode hotkeys, Full screen zone
-- [x] Stage 3: app rules, "Arrange all", ignore list
-- [x] Stage 4: per-display layouts
-- [x] Stage 5: visual zone editor
-- [ ] Stage 6: keyboard zone shortcuts, custom shortcuts, polish
+- Shift-drag snapping, with spanning across several zones and a Full screen zone on every screen
+- A visual zone editor: guides that click into place, cells you can merge, free drawing, presets
+- Modes (Work, Watch, Gaming, Auto Snap Off), each with its own zones and app rules
+- App rules: apps open straight into their zone; **Arrange all** tidies everything at once
+- Every screen has its own layout, remembered even while it's unplugged
+- Keyboard shortcuts you can change by pressing the keys, plus your own custom shortcuts
+- Leaves system windows, dialogs and full-screen apps alone
 
 ## Install
 
 1. Install [Hammerspoon](https://www.hammerspoon.org) and open it.
 2. Give it Accessibility permission: **System Settings → Privacy & Security → Accessibility → Hammerspoon** (turn it on).
-3. Download `ZoneSnap.spoon` and double-click it. Hammerspoon installs it into `~/.hammerspoon/Spoons/`.
+3. Download **ZoneSnap.spoon.zip** from the [latest release](https://github.com/jerrek86/ZoneSnap/releases/latest), unzip it, and double-click **ZoneSnap.spoon**. Hammerspoon installs it into `~/.hammerspoon/Spoons/`.
 4. Add these two lines to `~/.hammerspoon/init.lua` (Hammerspoon menu bar icon → **Open Config**):
 
    ```lua
@@ -29,24 +28,29 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
    spoon.ZoneSnap:start()
    ```
 
-5. Hammerspoon menu bar icon → **Reload Config**.
+5. Hammerspoon menu bar icon → **Reload Config**. **▦ Work** appears in your menu bar.
+
+To update later, download the new release and double-click it again. Your zones, rules and settings are kept: they live in a separate file.
 
 **Recommended:** turn off macOS's own edge tiling so it doesn't compete: **System Settings → Desktop & Dock → "Drag windows to screen edges to tile"** → off.
 
-## Using it
+## Cheat sheet
 
-| Action | How |
+| Do this | To |
 | --- | --- |
-| Snap a window | Hold **Shift**, drag the window by its title bar, release over a zone |
-| Full screen | Shift-drag to the very top edge of the screen (the "▲ Full screen" tab) |
-| Span several zones | Hold **Shift + Cmd** and pass over every zone you want; let go of Cmd to start over |
-| Cancel a snap | Let go of Shift before releasing the mouse |
-| Work / Watch / Gaming mode | **Ctrl + Option + 1 / 2 / 3** |
-| Auto Snap Off | **Ctrl + Option + 0** |
-| Arrange all | **Ctrl + Option + A**: moves every open app that has a rule into its zone |
-| Edit zones | **Ctrl + Option + E**: opens the zone editor on the screen under the mouse |
+| Hold **Shift** while dragging a window | Show the zones; drop the window on one to snap it |
+| Shift-drag to the **top edge** of the screen | Full screen (the "▲ Full screen" tab) |
+| Hold **Shift + Cmd** while dragging | Span every zone you pass over; let go of Cmd to start over |
+| Let go of **Shift** before the mouse | Cancel the snap |
+| **⌃⌥1 / ⌃⌥2 / ⌃⌥3** (Ctrl + Option + number) | Work / Watch / Gaming mode |
+| **⌃⌥0** | Auto Snap Off |
+| **⌃⌥F** | Make the window you're using fill the screen |
+| **⌃⌥A** | Arrange all: move every open app that has a rule into its zone |
+| **⌃⌥E** | Edit zones on the screen under the mouse |
 
-The menu bar shows **▦ and the current mode**. Click it to switch modes, run Arrange all, set up app rules, open the settings file or reload it.
+Every shortcut can be changed (see [Keyboard shortcuts](#keyboard-shortcuts)).
+
+The menu bar shows **▦ and the current mode**. Click it to switch modes, run Arrange all, set up app rules and shortcuts, edit zones, or open the settings file.
 
 ### App rules
 
@@ -80,6 +84,20 @@ Press **Ctrl + Option + E** (or **▦ → Edit _Mode_ zones…**). The screen un
 
 Zones are saved as percentages of the screen's usable area (below the menu bar, beside the Dock), so a layout fits any resolution.
 
+### Keyboard shortcuts
+
+**▦ → Keyboard shortcuts** lists every shortcut.
+
+- **Change one:** click it, then press the keys you want. **Delete** removes the shortcut, **Esc** cancels. A shortcut needs Control, Option or Command (F1–F20 work on their own).
+- **Clashes:** if the keys are already used by another ZoneSnap shortcut, ZoneSnap asks before taking them over. It also warns if macOS itself uses them. Other apps' shortcuts can't be detected, so if one stops working, pick different keys.
+- **Add your own:** **Add a shortcut…** asks a few quick questions:
+  1. **What it does:** move the window you're using into a zone, or open an app (or switch to it) and put it in a zone.
+  2. **Which zone:** a zone number on whichever screen you're using, or always a particular screen. Zone numbers follow the current mode, so "zone 2" means Work's zone 2 in Work and Watch's in Watch.
+  3. **Where it works:** in every app, or only while a particular app is in front. In any other app the keys behave as they normally would, so the same keys can do different things in different apps.
+  4. **The keys:** press them.
+
+Your shortcuts appear under **Your shortcuts**, where you can change their keys or remove them.
+
 ### Screens
 
 Every screen has its own layout in every mode, so your laptop and an external monitor can be set up completely differently in Work. Screens are recognised by a permanent ID, so layouts survive unplugging, and they're waiting for you when the screen comes back.
@@ -106,14 +124,14 @@ Each mode has its own zones on each screen and its own app rules.
 
 | Mode | Starter layout |
 | --- | --- |
-| Work | Ultrawide: 25% · 50% · 25% (right column split). Others: halves |
-| Watch | One big zone plus a side zone |
+| Work | Ultrawide: 25% · 50% · 25% (right column split). Standard: halves side by side. Portrait: top and bottom halves |
+| Watch | One big zone plus a side zone (below it on a portrait screen) |
 | Gaming | One zone covering the screen |
 | Auto Snap Off | Apps are never placed automatically. Shift-drag keeps working with the previous mode's zones unless `snapInOffMode` is `false` |
 
 Every mode also has a built-in **Full screen** zone.
 
-The first time ZoneSnap sees a screen it gives it these starter layouts. After that it never adds them again, so you stay in control.
+A screen counts as **ultrawide** when it's at least twice as wide as it is tall, and **portrait** when it's taller than it is wide. The first time ZoneSnap sees a screen it gives it these starter layouts. After that it never adds them again, so you stay in control.
 
 ## Configuration
 
@@ -132,11 +150,20 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `modes[].hotkey` | Shortcut for that mode, e.g. `"ctrl+alt+1"`. Modifiers: `ctrl`, `alt` (option), `cmd`, `shift`. `""` = none | `ctrl+alt+1/2/3/0` |
 | `hotkeys.arrangeAll` | Shortcut for Arrange all | `"ctrl+alt+a"` |
 | `hotkeys.editor` | Shortcut for the zone editor | `"ctrl+alt+e"` |
+| `hotkeys.fullScreen` | Shortcut that makes the window you're using fill the screen | `"ctrl+alt+f"` |
+| `shortcuts` | Your own shortcuts, e.g. `{ "keys": "ctrl+alt+s", "action": "app", "app": "Slack", "zone": 2 }`. `action` is `"window"` (the window you're using) or `"app"`. Optional: `"display"` (a screen ID) and `"onlyWhen"` (an app name). Easiest to make from the menu | none |
 | `modes[].arrangeOnSwitch` | Run "Arrange all" when switching to that mode | `false` |
 | `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows | none |
 | `modes[].displays` | Zones per screen, keyed by the screen's ID, with its name as `label` | starter layouts |
 
 If two shortcuts clash, or one is mistyped, ZoneSnap shows a warning listing the problem.
+
+## Troubleshooting
+
+- **Nothing happens when I Shift-drag.** Check Hammerspoon has Accessibility permission (Install step 2), and that you're not in Auto Snap Off with `snapInOffMode` set to `false`.
+- **A window snaps but ends up the wrong size.** Some apps have a minimum size, or resize in steps (Terminal sizes itself in whole lines). ZoneSnap places them as closely as the app allows.
+- **Another window manager is also snapping.** Turn off its drag snapping (in Rectangle: "Snap windows by dragging"), and macOS's own edge tiling (see Install).
+- **Something else looks wrong.** **▦ → Open Hammerspoon console** shows ZoneSnap's messages. For more detail, change `"info"` to `"debug"` near the top of `ZoneSnap.spoon/init.lua`.
 
 ## License
 
