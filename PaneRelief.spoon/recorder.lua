@@ -1,7 +1,7 @@
 -- recorder.lua
 -- The "Press the new shortcut" box used by ▦ → Keyboard shortcuts.
--- While it's open, ZoneSnap's own shortcuts are switched off, so pressing
--- keys ZoneSnap already uses records them instead of running them.
+-- While it's open, Pane Relief's own shortcuts are switched off, so pressing
+-- keys Pane Relief already uses records them instead of running them.
 
 local M = {}
 local ctx

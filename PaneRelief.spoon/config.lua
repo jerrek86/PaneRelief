@@ -1,18 +1,20 @@
 -- config.lua
--- Loads and saves ZoneSnap's settings file (config.json).
+-- Loads and saves Pane Relief's settings file (config.json).
 --
--- The file lives at ~/.hammerspoon/ZoneSnap/config.json, OUTSIDE the Spoon
+-- The file lives at ~/.hammerspoon/PaneRelief/config.json, OUTSIDE the Spoon
 -- folder, so updating the Spoon never wipes out your layouts.
 --
 -- On first run the file is created with sensible defaults. If you edit it by
--- hand and save, ZoneSnap notices and reloads it automatically. If you make a
--- typo that breaks the JSON, ZoneSnap shows a warning, keeps running with the
+-- hand and save, Pane Relief notices and reloads it automatically. If you make a
+-- typo that breaks the JSON, Pane Relief shows a warning, keeps running with the
 -- last good settings, and does NOT overwrite your file.
 
 local M = {}
 
-M.dir = hs.configdir .. "/ZoneSnap"
+M.dir = hs.configdir .. "/PaneRelief"
 M.path = M.dir .. "/config.json"
+-- Before 1.0.1 the app was called ZoneSnap and kept its settings here.
+M.oldPath = hs.configdir .. "/ZoneSnap/config.json"
 
 ---------------------------------------------------------------------------
 -- Defaults: what a brand-new config.json contains.
@@ -35,7 +37,7 @@ M.defaults = {
       fullScreen = "ctrl+alt+f",  -- make the window you're using fill the screen (with the gap)
     },
   },
-  -- Apps ZoneSnap will never move. Use the name shown in the menu bar.
+  -- Apps Pane Relief will never move. Use the name shown in the menu bar.
   ignoreApps = { "System Settings", "Alfred", "Raycast", "1Password",
                  "Archive Utility", "Installer", "Software Update" },
   -- Your own keyboard shortcuts. Easiest to add from the menu bar:
@@ -55,8 +57,8 @@ M.defaults = {
     { id = "gaming", name = "Gaming", hotkey = "ctrl+alt+3", arrangeOnSwitch = false, displays = {}, rules = {} },
     { id = "off",    name = "Auto Snap Off", hotkey = "ctrl+alt+0" },
   },
-  -- Screens ZoneSnap has seen before (ID -> name). A new screen gets starter
-  -- layouts once; after that ZoneSnap respects whatever you set up for it.
+  -- Screens Pane Relief has seen before (ID -> name). A new screen gets starter
+  -- layouts once; after that Pane Relief respects whatever you set up for it.
   knownDisplays = {},
 }
 
@@ -261,7 +263,24 @@ end
 
 -- Returns the config table. Never fails: falls back to defaults if needed.
 -- `previous` is the config currently in use (kept if the file is broken).
+-- Bring settings over from the old ZoneSnap folder (once). The old file
+-- is copied, not moved, so it stays behind as a backup.
+local function moveOldSettings(log)
+  if hs.fs.attributes(M.path) or not hs.fs.attributes(M.oldPath) then return end
+  local src = io.open(M.oldPath, "r")
+  if not src then return end
+  local text = src:read("*a")
+  src:close()
+  hs.fs.mkdir(M.dir)
+  local dst = io.open(M.path, "w")
+  if not dst then return end
+  dst:write(text)
+  dst:close()
+  if log then log.i("Copied your settings from " .. M.oldPath .. " (the old file is kept as a backup)") end
+end
+
 function M.load(log, previous)
+  moveOldSettings(log)
   local exists = hs.fs.attributes(M.path) ~= nil
   if not exists then
     local cfg = deepCopy(M.defaults)
@@ -272,7 +291,7 @@ function M.load(log, previous)
 
   local ok, cfg = pcall(hs.json.read, M.path)
   if not ok or type(cfg) ~= "table" then
-    hs.alert.show("ZoneSnap: config.json has a mistake in it.\n"
+    hs.alert.show("Pane Relief: config.json has a mistake in it.\n"
       .. "Using the last good settings. Check the Hammerspoon console.", 6)
     if log then log.e("Could not read " .. M.path .. " - is the JSON valid? " .. tostring(cfg)) end
     return previous or deepCopy(M.defaults)

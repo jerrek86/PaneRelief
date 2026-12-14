@@ -1,8 +1,8 @@
 -- guard.lua
--- The safety check: decides whether ZoneSnap is allowed to touch a window.
+-- The safety check: decides whether Pane Relief is allowed to touch a window.
 -- Every feature that moves a window asks guard.canTouch(window) first.
 --
--- ZoneSnap leaves a window alone if it is:
+-- Pane Relief leaves a window alone if it is:
 --   * not a normal app window (dialogs, sheets, popups, floating panels,
 --     password prompts, menus, tooltips...)
 --   * in macOS native full screen (green button / Ctrl+Cmd+F)

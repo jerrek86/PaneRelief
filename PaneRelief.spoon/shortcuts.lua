@@ -1,5 +1,5 @@
 -- shortcuts.lua
--- What ZoneSnap's keyboard shortcuts DO: the built-in ones (modes, Arrange
+-- What Pane Relief's keyboard shortcuts DO: the built-in ones (modes, Arrange
 -- all, Edit zones, Full screen) and your own custom shortcuts.
 --
 -- Custom shortcuts live in config.json under "shortcuts". The easiest way to
@@ -38,7 +38,7 @@ local function say(msg) hs.alert.show(msg, 1.8) end
 -- mode, or nil plus a message saying why not.
 function M.frameFor(screen, zone)
   local mode = ctx.modes.snappingMode()
-  if not mode then return nil, "ZoneSnap is paused (Auto Snap Off)" end
+  if not mode then return nil, "Pane Relief is paused (Auto Snap Off)" end
   local label = ctx.displays.labelFor(screen)
   local z
   if lower(zone) == "full" then
@@ -73,7 +73,7 @@ function M.sendWindow(zone, display)
   local win = hs.window.focusedWindow()
   if not win then say("No window to move"); return end
   local ok, why = ctx.guard.canTouch(win, ctx.cfg)
-  if not ok then say("ZoneSnap doesn't move this window (" .. tostring(why) .. ")"); return end
+  if not ok then say("Pane Relief doesn't move this window (" .. tostring(why) .. ")"); return end
   local screen, err = screenFrom(display, win:screen())
   if not screen then say(err); return end
   local frame, err2 = M.frameFor(screen, zone)
@@ -176,7 +176,7 @@ M.BUILT_IN = {
   { id = "fullScreen", label = "Front window → Full screen", fn = function() M.sendWindow("full") end },
 }
 
--- Every ZoneSnap shortcut as { keys, label, fn, onlyWhen, problem, ref }.
+-- Every Pane Relief shortcut as { keys, label, fn, onlyWhen, problem, ref }.
 -- `ref` says where it's stored, so the recorder can change it.
 function M.allItems()
   local list = {}
@@ -204,7 +204,7 @@ function M.allItems()
   return list
 end
 
--- Let a key press through to the app in front, as if ZoneSnap wasn't there.
+-- Let a key press through to the app in front, as if Pane Relief wasn't there.
 local function passThrough(item)
   local hk, parsed = item._hk, ctx.hotkeys.parse(item.keys)
   if not hk or not parsed then return end

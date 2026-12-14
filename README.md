@@ -1,4 +1,6 @@
-# ZoneSnap
+# Pane Relief
+
+**Fast-acting relief for messy screens.**
 
 A FancyZones-style window manager for macOS, built as a [Hammerspoon](https://www.hammerspoon.org) Spoon.
 
@@ -20,12 +22,12 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 
 1. Install [Hammerspoon](https://www.hammerspoon.org) and open it.
 2. Give it Accessibility permission: **System Settings → Privacy & Security → Accessibility → Hammerspoon** (turn it on).
-3. Download **ZoneSnap.spoon.zip** from the [latest release](https://github.com/jerrek86/ZoneSnap/releases/latest), unzip it, and double-click **ZoneSnap.spoon**. Hammerspoon installs it into `~/.hammerspoon/Spoons/`.
+3. Download **PaneRelief.spoon.zip** from the [latest release](https://github.com/jerrek86/PaneRelief/releases/latest), unzip it, and double-click **PaneRelief.spoon**. Hammerspoon installs it into `~/.hammerspoon/Spoons/`.
 4. Add these two lines to `~/.hammerspoon/init.lua` (Hammerspoon menu bar icon → **Open Config**):
 
    ```lua
-   hs.loadSpoon("ZoneSnap")
-   spoon.ZoneSnap:start()
+   hs.loadSpoon("PaneRelief")
+   spoon.PaneRelief:start()
    ```
 
 5. Hammerspoon menu bar icon → **Reload Config**. **▦ Work** appears in your menu bar.
@@ -54,16 +56,16 @@ The menu bar shows **▦ and the current mode**. Click it to switch modes, run A
 
 ### App rules
 
-Tell ZoneSnap where an app belongs and it puts it there:
+Tell Pane Relief where an app belongs and it puts it there:
 
 1. Click the app you want so it's in front.
 2. Click **▦** in the menu bar → **Put _App_ in a zone…** and pick a zone.
 
 The rule belongs to the current mode, so the same app can go to different places in Work and Watch. See or remove rules under **▦ → App rules in _Mode_**.
 
-Rules are applied only at these moments, so ZoneSnap never fights you after you move a window:
+Rules are applied only at these moments, so Pane Relief never fights you after you move a window:
 
-- **When the app launches:** ZoneSnap waits for its first window, places it, and re-checks for about 1.5 seconds in case the app restores its own saved position. Only the first window is placed.
+- **When the app launches:** Pane Relief waits for its first window, places it, and re-checks for about 1.5 seconds in case the app restores its own saved position. Only the first window is placed.
 - **Arrange all** (Ctrl + Option + A).
 - **Switching to a mode** that has `arrangeOnSwitch` turned on.
 
@@ -89,7 +91,7 @@ Zones are saved as percentages of the screen's usable area (below the menu bar, 
 **▦ → Keyboard shortcuts** lists every shortcut.
 
 - **Change one:** click it, then press the keys you want. **Delete** removes the shortcut, **Esc** cancels. A shortcut needs Control, Option or Command (F1–F20 work on their own).
-- **Clashes:** if the keys are already used by another ZoneSnap shortcut, ZoneSnap asks before taking them over. It also warns if macOS itself uses them. Other apps' shortcuts can't be detected, so if one stops working, pick different keys.
+- **Clashes:** if the keys are already used by another Pane Relief shortcut, Pane Relief asks before taking them over. It also warns if macOS itself uses them. Other apps' shortcuts can't be detected, so if one stops working, pick different keys.
 - **Add your own:** **Add a shortcut…** asks a few quick questions:
   1. **What it does:** move the window you're using into a zone, or open an app (or switch to it) and put it in a zone.
   2. **Which zone:** a zone number on whichever screen you're using, or always a particular screen. Zone numbers follow the current mode, so "zone 2" means Work's zone 2 in Work and Watch's in Watch.
@@ -111,7 +113,7 @@ Manage them under **▦ → Screens in _Mode_**:
 
 Two identical monitors are labelled "(left)" and "(right)".
 
-### Apps ZoneSnap never touches
+### Apps Pane Relief never touches
 
 - System Settings, system dialogs, sheets, popups, password and Touch ID prompts, and other non-standard windows
 - Windows in macOS full screen, minimized windows and hidden apps
@@ -131,11 +133,11 @@ Each mode has its own zones on each screen and its own app rules.
 
 Every mode also has a built-in **Full screen** zone.
 
-A screen counts as **ultrawide** when it's at least twice as wide as it is tall, and **portrait** when it's taller than it is wide. The first time ZoneSnap sees a screen it gives it these starter layouts. After that it never adds them again, so you stay in control.
+A screen counts as **ultrawide** when it's at least twice as wide as it is tall, and **portrait** when it's taller than it is wide. The first time Pane Relief sees a screen it gives it these starter layouts. After that it never adds them again, so you stay in control.
 
 ## Configuration
 
-Everything lives in one file: `~/.hammerspoon/ZoneSnap/config.json`. It's created with defaults on first run. Save it in any text editor and ZoneSnap reloads it automatically. If the JSON gets broken, ZoneSnap warns you and keeps your last good settings.
+Everything lives in one file: `~/.hammerspoon/PaneRelief/config.json`. It's created with defaults on first run. Save it in any text editor and Pane Relief reloads it automatically. If the JSON gets broken, Pane Relief warns you and keeps your last good settings.
 
 Zones are stored as **percentages** of a screen's usable area (the part not covered by the menu bar or Dock), so they work on any resolution.
 
@@ -146,7 +148,7 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `spanModifier` | Extra key to stretch across zones | `"cmd"` |
 | `snapInOffMode` | Keep Shift-drag working in Auto Snap Off mode | `true` |
 | `showModeNotice` | Show a brief notice when the mode changes | `true` |
-| `ignoreApps` | App names ZoneSnap never moves | System Settings, Alfred, … |
+| `ignoreApps` | App names Pane Relief never moves | System Settings, Alfred, … |
 | `modes[].hotkey` | Shortcut for that mode, e.g. `"ctrl+alt+1"`. Modifiers: `ctrl`, `alt` (option), `cmd`, `shift`. `""` = none | `ctrl+alt+1/2/3/0` |
 | `hotkeys.arrangeAll` | Shortcut for Arrange all | `"ctrl+alt+a"` |
 | `hotkeys.editor` | Shortcut for the zone editor | `"ctrl+alt+e"` |
@@ -156,14 +158,14 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows | none |
 | `modes[].displays` | Zones per screen, keyed by the screen's ID, with its name as `label` | starter layouts |
 
-If two shortcuts clash, or one is mistyped, ZoneSnap shows a warning listing the problem.
+If two shortcuts clash, or one is mistyped, Pane Relief shows a warning listing the problem.
 
 ## Troubleshooting
 
 - **Nothing happens when I Shift-drag.** Check Hammerspoon has Accessibility permission (Install step 2), and that you're not in Auto Snap Off with `snapInOffMode` set to `false`.
-- **A window snaps but ends up the wrong size.** Some apps have a minimum size, or resize in steps (Terminal sizes itself in whole lines). ZoneSnap places them as closely as the app allows.
+- **A window snaps but ends up the wrong size.** Some apps have a minimum size, or resize in steps (Terminal sizes itself in whole lines). Pane Relief places them as closely as the app allows.
 - **Another window manager is also snapping.** Turn off its drag snapping (in Rectangle: "Snap windows by dragging"), and macOS's own edge tiling (see Install).
-- **Something else looks wrong.** **▦ → Open Hammerspoon console** shows ZoneSnap's messages. For more detail, change `"info"` to `"debug"` near the top of `ZoneSnap.spoon/init.lua`.
+- **Something else looks wrong.** **▦ → Open Hammerspoon console** shows Pane Relief's messages. For more detail, change `"info"` to `"debug"` near the top of `PaneRelief.spoon/init.lua`.
 
 ## License
 

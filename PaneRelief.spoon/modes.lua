@@ -49,7 +49,7 @@ local function notice(mode)
   local text = mode.name .. " mode"
   if mode.id == "off" then
     text = mode.name .. "\nApps won't be placed automatically"
-    if not ctx:settings().snapInOffMode then text = mode.name .. "\nZoneSnap is paused" end
+    if not ctx:settings().snapInOffMode then text = mode.name .. "\nPane Relief is paused" end
   end
   hs.alert.show(text, { textSize = 22, radius = 12, fadeInDuration = 0.1,
                         fadeOutDuration = 0.3 }, hs.mouse.getCurrentScreen(), 1.0)

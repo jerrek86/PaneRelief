@@ -1,27 +1,27 @@
---- === ZoneSnap ===
+--- === PaneRelief ===
 ---
 --- A FancyZones-style window manager for macOS.
 --- Hold Shift while dragging a window to see zones; drop it in one to snap.
 ---
 --- Setup (in ~/.hammerspoon/init.lua):
----   hs.loadSpoon("ZoneSnap")
----   spoon.ZoneSnap:start()
+---   hs.loadSpoon("PaneRelief")
+---   spoon.PaneRelief:start()
 ---
---- Settings, zones and rules live in ~/.hammerspoon/ZoneSnap/config.json
+--- Settings, zones and rules live in ~/.hammerspoon/PaneRelief/config.json
 
 local obj = {}
 obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
-obj.name = "ZoneSnap"
-obj.version = "1.0.0"
+obj.name = "PaneRelief"
+obj.version = "1.0.1"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
-obj.homepage = "https://github.com/jerrek86/ZoneSnap"
+obj.homepage = "https://github.com/jerrek86/PaneRelief"
 
--- Messages in the Hammerspoon console are tagged "ZoneSnap".
+-- Messages in the Hammerspoon console are tagged "PaneRelief".
 -- Change "info" to "debug" to see why a window was or wasn't snapped.
-obj.log = hs.logger.new("ZoneSnap", "info")
+obj.log = hs.logger.new("PaneRelief", "info")
 
 -- Load the other files in this folder.
 local spoonPath = hs.spoons.scriptPath()
@@ -84,7 +84,7 @@ function obj:reloadConfig()
   self.cfg = self.config.load(self.log, self.cfg)
   self:applyConfig()
   self.log.i("Config reloaded")
-  hs.alert.show("ZoneSnap: settings reloaded", 1.2)
+  hs.alert.show("Pane Relief: settings reloaded", 1.2)
 end
 
 ---------------------------------------------------------------------------
@@ -92,7 +92,7 @@ end
 ---------------------------------------------------------------------------
 function obj:start()
   if not hs.accessibilityState() then
-    hs.alert.show("ZoneSnap needs Accessibility permission.\n"
+    hs.alert.show("Pane Relief needs Accessibility permission.\n"
       .. "System Settings → Privacy & Security → Accessibility → Hammerspoon", 8)
   end
   self.cfg = self.config.load(self.log)

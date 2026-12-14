@@ -1,5 +1,5 @@
 -- menu.lua
--- The ZoneSnap icon in the menu bar. It shows the current mode's name and
+-- The Pane Relief icon in the menu bar. It shows the current mode's name and
 -- opens a menu to switch modes, set up app rules and reach other tools.
 
 local M = {}
@@ -185,7 +185,7 @@ local function buildMenu()
   if off then
     items[#items + 1] = {
       title = ctx:settings().snapInOffMode and "   Apps aren't placed automatically; Shift-drag still works"
-        or "   ZoneSnap is paused", disabled = true }
+        or "   Pane Relief is paused", disabled = true }
   end
 
   -- Arranging and app rules
@@ -208,7 +208,7 @@ local function buildMenu()
       fn = function() chooseZoneFor(app) end,
     }
     items[#items + 1] = {
-      title = ignored and ("Allow ZoneSnap to move " .. name .. " again") or ("Never move " .. name),
+      title = ignored and ("Allow Pane Relief to move " .. name .. " again") or ("Never move " .. name),
       fn = function() ctx.rules.setIgnored(app, not ignored) end,
     }
   end
@@ -254,7 +254,7 @@ function M.update()
   if not bar then return end
   local mode = ctx.modes.current()
   bar:setTitle("▦ " .. mode.name)
-  bar:setTooltip("ZoneSnap: " .. mode.name .. " mode")
+  bar:setTooltip("Pane Relief: " .. mode.name .. " mode")
 end
 
 M._buildMenu = function() return buildMenu() end  -- for testing
@@ -262,7 +262,7 @@ M.describeZone = describe
 
 function M.start()
   if bar then bar:delete() end
-  bar = hs.menubar.new(true, "ZoneSnap")
+  bar = hs.menubar.new(true, "PaneRelief")
   bar:setMenu(buildMenu)
   M.update()
 end

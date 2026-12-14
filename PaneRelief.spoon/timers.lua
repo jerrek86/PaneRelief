@@ -2,7 +2,7 @@
 -- "Do this after a short delay", done safely.
 --
 -- Hammerspoon can throw away a delayed action if nothing is holding on to
--- it, which would make ZoneSnap occasionally skip a snap. Every delayed
+-- it, which would make Pane Relief occasionally skip a snap. Every delayed
 -- action goes through here, and is kept until it has run.
 
 local M = {}

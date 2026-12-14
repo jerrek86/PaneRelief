@@ -2,7 +2,7 @@
 -- Shift-drag snapping.
 --
 -- How it works, in plain terms:
---   1. ZoneSnap quietly watches the mouse button and the modifier keys.
+--   1. Pane Relief quietly watches the mouse button and the modifier keys.
 --      It never blocks or changes any click; it only looks.
 --   2. When you drag with Shift held, it checks whether a WINDOW is actually
 --      moving (not text being selected, not a file being dragged). Only then
@@ -21,7 +21,7 @@ local M = {}
 local TICK = 1 / 30
 local FULL_STRIP = 12  -- points at the top of the screen that mean "Full screen"
 
-local ctx            -- the main ZoneSnap object (gives settings, zones, modules)
+local ctx            -- the main Pane Relief object (gives settings, zones, modules)
 local tap            -- the mouse/keyboard watcher
 local watchdog       -- restarts the watcher if macOS ever switches it off
 local ticker         -- the timer that runs during a drag

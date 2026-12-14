@@ -22,7 +22,7 @@ local STYLE = {
 }
 
 -- Create (but don't show) an overlay for `zones` on `screen`.
--- `ctx` is the main ZoneSnap object, `gap` the gap setting.
+-- `ctx` is the main Pane Relief object, `gap` the gap setting.
 function M.new(ctx, screen, zones, gap)
   local geometry = ctx.geometry
   local self = setmetatable({}, M)

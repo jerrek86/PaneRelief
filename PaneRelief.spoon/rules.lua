@@ -8,7 +8,7 @@
 --     zone     the zone number, or "full" for the Full screen zone
 --
 -- Rules are applied ONLY at these moments, never continuously:
---   * when the app launches: ZoneSnap waits for its first window, places it,
+--   * when the app launches: Pane Relief waits for its first window, places it,
 --     then re-checks for about 1.5 seconds in case the app restores its own
 --     saved position. Only the FIRST window is placed; later windows are
 --     left alone.
@@ -80,7 +80,7 @@ function M.targetFrame(mode, rule)
   return ctx.geometry.windowFrame(screen, zone, ctx:settings().gap)
 end
 
--- The app's windows that ZoneSnap is allowed to move, front-most first.
+-- The app's windows that Pane Relief is allowed to move, front-most first.
 local function movableWindows(app)
   local out = {}
   for _, w in ipairs(app:allWindows()) do

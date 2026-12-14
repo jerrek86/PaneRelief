@@ -34,7 +34,7 @@ local function saveAndRebind()
   ctx.menu.update()
 end
 
--- Other ZoneSnap shortcuts that already use `keys`. Two shortcuts limited
+-- Other Pane Relief shortcuts that already use `keys`. Two shortcuts limited
 -- to different apps ("onlyWhen") can share keys, so those don't count.
 local function clashes(keys, ref, onlyWhen)
   local id, out = ctx.hotkeys.id(keys), {}
@@ -47,7 +47,7 @@ local function clashes(keys, ref, onlyWhen)
   return out
 end
 
--- Check new keys against ZoneSnap's other shortcuts and macOS's own.
+-- Check new keys against Pane Relief's other shortcuts and macOS's own.
 -- Returns true if they should be used.
 local function okToUse(keys, ref, onlyWhen)
   local pretty = ctx.hotkeys.pretty(keys)
@@ -56,7 +56,7 @@ local function okToUse(keys, ref, onlyWhen)
     local names = {}
     for _, o in ipairs(others) do names[#names + 1] = "“" .. o.label .. "”" end
     local answer = hs.dialog.blockAlert(pretty .. " is already in use",
-      "ZoneSnap uses it for " .. table.concat(names, " and ") .. ".\n\n"
+      "Pane Relief uses it for " .. table.concat(names, " and ") .. ".\n\n"
       .. "Use it here instead? The other shortcut will be switched off.",
       "Use it here", "Cancel")
     if answer ~= "Use it here" then return false end
@@ -67,7 +67,7 @@ local function okToUse(keys, ref, onlyWhen)
   if ok and type(sys) == "table" and sys.enabled then
     local answer = hs.dialog.blockAlert(pretty .. " is a macOS shortcut",
       "macOS already uses it (System Settings → Keyboard → Keyboard Shortcuts). "
-      .. "If ZoneSnap uses it too, one of them may stop working.",
+      .. "If Pane Relief uses it too, one of them may stop working.",
       "Use it anyway", "Cancel")
     if answer ~= "Use it anyway" then return false end
   end

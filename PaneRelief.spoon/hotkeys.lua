@@ -131,7 +131,7 @@ function M.bindAll(list, logger)
   end
   if not checker then checker = hs.timer.doEvery(5, keepEnabled) end
   if #problems > 0 then
-    local msg = "ZoneSnap shortcut problems:\n" .. table.concat(problems, "\n")
+    local msg = "Pane Relief shortcut problems:\n" .. table.concat(problems, "\n")
     if log then log.w(msg) end
     hs.alert.show(msg, 6)
   end

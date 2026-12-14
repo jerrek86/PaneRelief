@@ -5,9 +5,9 @@
 -- you unplug and replug it, so layouts are saved against that ID. The
 -- screen's name (e.g. "DELL U4025QW") is saved next to it as a readable label.
 --
--- The first time ZoneSnap sees a screen it gives it a starter layout in every
+-- The first time Pane Relief sees a screen it gives it a starter layout in every
 -- mode. After that it never adds one again, so if you delete a screen's
--- layout, ZoneSnap leaves that screen's windows alone in that mode.
+-- layout, Pane Relief leaves that screen's windows alone in that mode.
 -- Unplugged screens keep their layouts for when they come back.
 
 local M = {}
@@ -122,7 +122,7 @@ function M.copyLayout(mode, fromUuid, toUuid)
   save()
 end
 
--- Remove a screen's layout in this mode, so ZoneSnap leaves it alone there.
+-- Remove a screen's layout in this mode, so Pane Relief leaves it alone there.
 function M.removeLayout(mode, uuid)
   mode.displays[uuid] = nil
   save()
