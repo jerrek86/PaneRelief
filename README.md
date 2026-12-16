@@ -20,6 +20,36 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 
 ## Install
 
+**1. Get Hammerspoon**, the free app Pane Relief runs on. If you have [Homebrew](https://brew.sh), paste this into Terminal:
+
+```bash
+brew install --cask hammerspoon
+```
+
+No Homebrew? [Download Hammerspoon](https://www.hammerspoon.org) and drag it to your Applications folder.
+
+**2. Install Pane Relief.** Copy this whole block, paste it into Terminal and press Return:
+
+```bash
+curl -fL -o /tmp/PaneRelief.zip https://github.com/jerrek86/PaneRelief/releases/latest/download/PaneRelief.spoon.zip &&
+mkdir -p ~/.hammerspoon/Spoons &&
+rm -rf ~/.hammerspoon/Spoons/PaneRelief.spoon &&
+ditto -xk /tmp/PaneRelief.zip ~/.hammerspoon/Spoons &&
+{ grep -qs '^[^-]*PaneRelief:start' ~/.hammerspoon/init.lua || printf '\nhs.loadSpoon("PaneRelief")\nspoon.PaneRelief:start()\n' >> ~/.hammerspoon/init.lua; } &&
+{ killall Hammerspoon 2>/dev/null; sleep 2; open -a Hammerspoon; }
+```
+
+It downloads the latest release, puts it in `~/.hammerspoon/Spoons/`, adds two lines to `~/.hammerspoon/init.lua` to start it (anything already in that file is kept), and restarts Hammerspoon.
+
+**3. Allow it to move windows.** Turn on Hammerspoon in **System Settings → Privacy & Security → Accessibility**, then choose **Reload Config** from the Hammerspoon menu bar icon. macOS requires you to do this step yourself.
+
+**▦ Work** appears in your menu bar. Hold **Shift** and drag a window to try it.
+
+**To update,** paste the block from step 2 again. Your zones, rules and settings are kept: they live in a separate file.
+
+<details>
+<summary>Install without Terminal</summary>
+
 1. Install [Hammerspoon](https://www.hammerspoon.org) and open it.
 2. Give it Accessibility permission: **System Settings → Privacy & Security → Accessibility → Hammerspoon** (turn it on).
 3. Download **PaneRelief.spoon.zip** from the [latest release](https://github.com/jerrek86/PaneRelief/releases/latest), unzip it, and double-click **PaneRelief.spoon**. Hammerspoon installs it into `~/.hammerspoon/Spoons/`.
@@ -32,7 +62,9 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 
 5. Hammerspoon menu bar icon → **Reload Config**. **▦ Work** appears in your menu bar.
 
-To update later, download the new release and double-click it again. Your zones, rules and settings are kept: they live in a separate file.
+To update, download the new release and double-click it again.
+
+</details>
 
 **Recommended:** turn off macOS's own edge tiling so it doesn't compete: **System Settings → Desktop & Dock → "Drag windows to screen edges to tile"** → off.
 
