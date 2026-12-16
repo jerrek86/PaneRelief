@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "PaneRelief"
-obj.version = "1.0.2"
+obj.version = "1.0.3"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/jerrek86/PaneRelief"

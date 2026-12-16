@@ -31,10 +31,12 @@ No Homebrew? [Download Hammerspoon](https://www.hammerspoon.org) and drag it to 
 **2. Install Pane Relief.** Copy this whole block, paste it into Terminal and press Return:
 
 ```bash
-curl -fL -o /tmp/PaneRelief.zip https://github.com/jerrek86/PaneRelief/releases/latest/download/PaneRelief.spoon.zip &&
+PR_TMP="$(mktemp -d)" &&
+curl -fL -o "$PR_TMP/PaneRelief.zip" https://github.com/jerrek86/PaneRelief/releases/latest/download/PaneRelief.spoon.zip &&
 mkdir -p ~/.hammerspoon/Spoons &&
 rm -rf ~/.hammerspoon/Spoons/PaneRelief.spoon &&
-ditto -xk /tmp/PaneRelief.zip ~/.hammerspoon/Spoons &&
+ditto -xk "$PR_TMP/PaneRelief.zip" ~/.hammerspoon/Spoons &&
+rm -rf "$PR_TMP" &&
 { grep -qs '^[^-]*PaneRelief:start' ~/.hammerspoon/init.lua || printf '\nhs.loadSpoon("PaneRelief")\nspoon.PaneRelief:start()\n' >> ~/.hammerspoon/init.lua; } &&
 { killall Hammerspoon 2>/dev/null; sleep 2; open -a Hammerspoon; }
 ```

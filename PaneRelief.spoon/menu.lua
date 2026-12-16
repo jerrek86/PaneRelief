@@ -7,6 +7,13 @@ local ctx
 local bar
 local chooser
 
+-- Open a file or folder with macOS's "open" tool. The path is handed over
+-- directly (no shell), so unusual folder names can't be misread as commands.
+local function openWithMac(args)
+  local task = hs.task.new("/usr/bin/open", nil, args)
+  if not task or not task:start() then hs.alert.show("Pane Relief: could not open that") end
+end
+
 function M.init(main) ctx = main end
 
 -- Short description of a zone, e.g. "left 25%, full height"
@@ -250,12 +257,12 @@ local function buildMenu()
   items[#items + 1] = { title = "-" }
   items[#items + 1] = {
     title = "Open settings file",
-    fn = function() hs.execute("open -t " .. string.format("%q", ctx.config.path)) end,
+    fn = function() openWithMac({ "-t", ctx.config.path }) end,
   }
   items[#items + 1] = {
     title = "Show settings backups",
     disabled = not hs.fs.attributes(ctx.config.backupDir),
-    fn = function() hs.execute("open " .. string.format("%q", ctx.config.backupDir)) end,
+    fn = function() openWithMac({ ctx.config.backupDir }) end,
   }
   items[#items + 1] = { title = "Reload settings", fn = function() ctx:reloadConfig() end }
   items[#items + 1] = { title = "Open Hammerspoon console", fn = function() hs.openConsole() end }
