@@ -6,8 +6,9 @@
 -- screen's name (e.g. "DELL U4025QW") is saved next to it as a readable label.
 --
 -- The first time Pane Relief sees a screen it gives it a starter layout in every
--- mode. After that it never adds one again, so if you delete a screen's
--- layout, Pane Relief leaves that screen's windows alone in that mode.
+-- mode. The same happens for a new mode you add to config.json. If you turn a
+-- screen's zones off in a mode, its layout is kept but marked "off", and
+-- Pane Relief leaves that screen's windows alone in that mode.
 -- Unplugged screens keep their layouts for when they come back.
 
 local M = {}
@@ -69,14 +70,12 @@ function M.registerScreens()
     -- monitors reconnect after sleep). Don't save those.
     if (screen:name() or "") == "" or not uuid then goto continue end
     local shape = ctx.geometry.shape(screen)
-    if not cfg.knownDisplays[uuid] then
-      for _, mode in ipairs(cfg.modes) do
-        if mode.id ~= "off" and not mode.displays[uuid] then
-          mode.displays[uuid] = { label = name, zones = ctx.presets.starterFor(mode.id, shape) }
-        end
+    for _, mode in ipairs(cfg.modes) do
+      if mode.id ~= "off" and not mode.displays[uuid] then
+        mode.displays[uuid] = { label = name, zones = ctx.presets.starterFor(mode.id, shape) }
+        ctx.log.i("Added a starter layout for " .. name .. " (" .. uuid .. ") in " .. mode.name)
+        changed = true
       end
-      ctx.log.i("New screen: " .. name .. " (" .. uuid .. ") - added starter layouts")
-      changed = true
     end
     if cfg.knownDisplays[uuid] ~= name then
       cfg.knownDisplays[uuid] = name
@@ -97,10 +96,10 @@ end
 ---------------------------------------------------------------------------
 local function save() ctx.config.save(ctx.cfg, ctx.log) end
 
--- How many zones a screen has in a mode (nil = no layout: left alone).
+-- How many zones a screen has in a mode (nil = none, or switched off).
 function M.zoneCount(mode, uuid)
-  local d = mode.displays and mode.displays[uuid]
-  return d and d.zones and #d.zones or nil
+  local d = ctx.modes.layout(mode, uuid)
+  return d and #d.zones or nil
 end
 
 -- Give a screen the starter layout for this mode.
@@ -122,10 +121,18 @@ function M.copyLayout(mode, fromUuid, toUuid)
   save()
 end
 
--- Remove a screen's layout in this mode, so Pane Relief leaves it alone there.
-function M.removeLayout(mode, uuid)
-  mode.displays[uuid] = nil
+-- Switch a screen's zones off (or back on) in this mode. The layout is kept.
+function M.setOff(mode, uuid, off)
+  local d = mode.displays[uuid]
+  if not d then return end
+  d.off = off or nil
   save()
+end
+
+-- Are there zones waiting to be switched back on?
+function M.canTurnOn(mode, uuid)
+  local d = mode.displays[uuid]
+  return d ~= nil and d.off == true and #(d.zones or {}) > 0
 end
 
 -- Forget an unplugged screen completely (all modes). If it's plugged in

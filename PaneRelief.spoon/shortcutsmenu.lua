@@ -60,7 +60,6 @@ local function okToUse(keys, ref, onlyWhen)
       .. "Use it here instead? The other shortcut will be switched off.",
       "Use it here", "Cancel")
     if answer ~= "Use it here" then return false end
-    for _, o in ipairs(others) do setKeys(o.ref, "") end
   end
   local parsed = ctx.hotkeys.parse(keys)
   local ok, sys = pcall(hs.hotkey.systemAssigned, parsed.mods, parsed.key)
@@ -71,6 +70,8 @@ local function okToUse(keys, ref, onlyWhen)
       "Use it anyway", "Cancel")
     if answer ~= "Use it anyway" then return false end
   end
+  -- Only now that every question is answered, switch the others off.
+  for _, o in ipairs(others) do setKeys(o.ref, "") end
   return true
 end
 
@@ -132,7 +133,7 @@ local function runningApps(textFor, subText)
     if app:kind() == 1 and name and name ~= "" and not seen[name]
        and app:bundleID() ~= "org.hammerspoon.Hammerspoon" then
       seen[name] = true
-      apps[#apps + 1] = { text = textFor(name), subText = subText, app = name,
+      apps[#apps + 1] = { text = textFor(name), subText = subText, app = name, bundleID = app:bundleID(),
         image = app:bundleID() and hs.image.imageFromAppBundle(app:bundleID()) or nil }
     end
   end
@@ -153,8 +154,8 @@ local function zoneChoices(action)
   local screens = hs.screen.allScreens()
   local most = 0
   for _, s in ipairs(screens) do
-    local d = mode.displays[s:getUUID()]
-    if d and d.zones then most = math.max(most, #d.zones) end
+    local d = ctx.modes.layout(mode, s:getUUID())
+    if d then most = math.max(most, #d.zones) end
   end
   local list = {}
   for n = 1, most do list[#list + 1] = { text = "Zone " .. n, subText = where, zone = n } end
@@ -162,7 +163,7 @@ local function zoneChoices(action)
   if #screens > 1 then  -- or a particular screen
     for _, s in ipairs(screens) do
       local uuid, label = s:getUUID(), ctx.displays.labelFor(s)
-      local d = mode.displays[uuid]
+      local d = ctx.modes.layout(mode, uuid)
       for i, z in ipairs((d and d.zones) or {}) do
         list[#list + 1] = { text = "Zone " .. i .. "  ·  " .. label, subText = "always this screen · "
           .. ctx.menu.describeZone(z), zone = i, display = uuid }
@@ -219,7 +220,7 @@ function M.add()
     if choice.action == "window" then askZone(sc); return end
     choose("Which app?", runningApps(function(name) return name end, "Open now"), function(app)
       if not app then return end
-      sc.app = app.app
+      sc.app, sc.bundleID = app.app, app.bundleID or ctx.shortcuts.bundleFor(app.app)
       askZone(sc)
     end, function(query)
       return { text = "Use “" .. query .. "”", subText = "For an app that isn't open right now", app = query }

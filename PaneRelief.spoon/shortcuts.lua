@@ -14,6 +14,8 @@
 --   action    "window" = move the window you're using right now
 --             "app"    = open (or switch to) an app and put its window in the zone
 --   app       for "app": the app's name as shown in the menu bar (or its bundle ID)
+--   bundleID  optional, for "app": the app's permanent ID. Filled in for you
+--             when you pick the app from the list; opens it more reliably.
 --   zone      a zone number in the current mode, or "full" for Full screen
 --   display   optional screen ID. Without it, "window" uses the screen the
 --             window is on and "app" uses the screen under the mouse.
@@ -44,8 +46,8 @@ function M.frameFor(screen, zone)
   if lower(zone) == "full" then
     z = ctx.geometry.FULL
   else
-    local d = mode.displays[screen:getUUID()]
-    if not d or not d.zones then return nil, label .. " has no zones in " .. mode.name end
+    local d = ctx.modes.layout(mode, screen:getUUID())
+    if not d then return nil, label .. " has no zones in " .. mode.name end
     z = d.zones[tonumber(zone) or -1]
     if not z then
       return nil, "There's no zone " .. tostring(zone) .. " on " .. label .. " in " .. mode.name
@@ -78,19 +80,40 @@ function M.sendWindow(zone, display)
   if not screen then say(err); return end
   local frame, err2 = M.frameFor(screen, zone)
   if not frame then say(err2); return end
+  ctx.rules.release(win:id())   -- your shortcut beats any automatic placement
   ctx.windows.place(win, frame)
 end
 
-local function findApp(name)
-  local want = lower(name)
+local function findApp(name, bundleID)
+  local want, wantID = lower(name), lower(bundleID)
   for _, app in ipairs(hs.application.runningApplications()) do
-    if lower(app:name()) == want or lower(app:bundleID()) == want then return app end
+    local id = lower(app:bundleID())
+    if (wantID ~= "" and id == wantID) or lower(app:name()) == want or id == want then return app end
   end
   return nil
 end
 
+-- An app's permanent ID, from its name. The name an app shows in the menu bar
+-- isn't always its file name ("Code" is Visual Studio Code.app), so an ID is
+-- the only sure way to open it. Returns nil if it can't be found.
+local APP_FOLDERS = { "/Applications/", "/System/Applications/", "/Applications/Utilities/",
+                      "/System/Applications/Utilities/", os.getenv("HOME") .. "/Applications/" }
+function M.bundleFor(name)
+  local running = findApp(name)
+  if running and running:bundleID() then return running:bundleID() end
+  for _, folder in ipairs(APP_FOLDERS) do
+    local path = folder .. name .. ".app"
+    if hs.fs.attributes(path) then
+      local info = hs.application.infoForBundlePath(path)
+      if info and info.CFBundleIdentifier then return info.CFBundleIdentifier end
+    end
+  end
+  if name:find("%.") and not name:find(" ") and hs.application.pathForBundleID(name) then return name end
+  return nil
+end
+
 -- Open an app (or switch to it if it's already open) and put its window in a zone.
-function M.openApp(name, zone, display)
+function M.openApp(name, zone, display, bundleID)
   local screen, err = screenFrom(display, hs.mouse.getCurrentScreen())
   if not screen then say(err); return end
   local frame, err2 = M.frameFor(screen, zone)
@@ -98,12 +121,12 @@ function M.openApp(name, zone, display)
 
   -- This shortcut decides where the app goes, so its app rule (if it has
   -- one) shouldn't move it somewhere else as it opens.
+  if not bundleID or bundleID == "" then bundleID = M.bundleFor(name) end
   ctx.rules.holdOffLaunch(name, 5)
+  if bundleID then ctx.rules.holdOffLaunch(bundleID, 5) end
 
   local opened
-  if name:find("%.") and not name:find(" ") then   -- looks like a bundle ID
-    opened = hs.application.launchOrFocusByBundleID(name)
-  end
+  if bundleID then opened = hs.application.launchOrFocusByBundleID(bundleID) end
   if not opened then opened = hs.application.launchOrFocus(name) end
   if not opened then say("Couldn't open " .. name); return end
 
@@ -111,11 +134,13 @@ function M.openApp(name, zone, display)
   if waiting[name] then waiting[name]:stop() end
   local started = hs.timer.secondsSinceEpoch()
   waiting[name] = hs.timer.doEvery(0.1, function()
-    local app = findApp(name)
+    local app = findApp(name, bundleID)
     local win = app and (app:focusedWindow() or app:mainWindow())
     if win and ctx.guard.canTouch(win, ctx.cfg) then
       waiting[name]:stop(); waiting[name] = nil
-      ctx.rules.placeAndHold(win, frame)
+      -- Work the spot out again: the mode may have changed while it opened.
+      local spot = M.frameFor(screen, zone)
+      if spot then ctx.rules.placeAndHold(win, spot) end
       win:focus()
     elseif hs.timer.secondsSinceEpoch() - started > 10 then
       waiting[name]:stop(); waiting[name] = nil
@@ -123,8 +148,13 @@ function M.openApp(name, zone, display)
   end)
 end
 
+-- Stop waiting for apps to open (Pane Relief is stopping).
+function M.stop()
+  for name, t in pairs(waiting) do t:stop(); waiting[name] = nil end
+end
+
 function M.run(sc)
-  if sc.action == "app" then M.openApp(sc.app, sc.zone, sc.display)
+  if sc.action == "app" then M.openApp(sc.app, sc.zone, sc.display, sc.bundleID)
   else M.sendWindow(sc.zone, sc.display) end
 end
 

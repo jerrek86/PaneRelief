@@ -22,7 +22,8 @@
 --
 -- Nothing is saved until you press Save. While the editor is open it
 -- catches mouse clicks on its screen (so apps underneath aren't clicked);
--- other screens work normally.
+-- other screens work normally. Click another screen and the keyboard goes to
+-- your apps again; click the editor's screen to give it back to the editor.
 
 local M = {}
 local ctx, tools, render
@@ -88,11 +89,18 @@ local function pctY(points) return points / E.area.h * 100 end
 -- Rules for this screen point straight at zone objects (r._zone), so they
 -- follow their zone when zones are renumbered, merged or deleted.
 ---------------------------------------------------------------------------
+
+-- Is this rule for the screen being edited? (No screen given = main screen.)
+local function ruleIsHere(r)
+  if r.display and r.display ~= "" then return r.display == E.uuid end
+  return hs.screen.primaryScreen():getUUID() == E.uuid
+end
+
 local function linkRules()
   for _, r in ipairs(E.rules) do
     r._zone = nil
     local n = tonumber(r.zone)
-    if r.display == E.uuid and n and E.zones[n] then r._zone = E.zones[n] end
+    if ruleIsHere(r) and n and E.zones[n] then r._zone = E.zones[n] end
   end
 end
 
@@ -219,7 +227,7 @@ local function clearAll()
   local count = 0
   local kept = {}
   for _, r in ipairs(E.rules) do
-    if r.display == E.uuid then count = count + 1 else kept[#kept + 1] = r end
+    if ruleIsHere(r) then count = count + 1 else kept[#kept + 1] = r end
   end
   E.rules = kept
   E.zones = {}
@@ -375,7 +383,74 @@ function M.close()
   ctx.snapping.start(ctx)   -- Shift-drag snapping back on
 end
 
+
+-- App rules can also change while the editor is open (from the menu, or by
+-- editing config.json). For any app whose rules changed that way, keep the
+-- newer ones; for every other app use the editor's.
+-- `current` = the rules in the settings now, `ours` = the editor's.
+local function mergeRules(current, ours, oldZones, newZones)
+  local encode = ctx.config.encode
+  if encode(current) == encode(E.rulesAtOpen) then return ours end
+  local function group(list)
+    local by, order = {}, {}
+    for _, r in ipairs(list) do
+      local key = lower(r.app)
+      if not by[key] then by[key] = {}; order[#order + 1] = key end
+      table.insert(by[key], r)
+    end
+    return by, order
+  end
+  local before = group(E.rulesAtOpen)
+  local theirs, theirOrder = group(current)
+  local mine, order = group(ours)
+  for _, key in ipairs(theirOrder) do
+    if not mine[key] then order[#order + 1] = key end
+  end
+  local out = {}
+  for _, key in ipairs(order) do
+    local changedElsewhere = encode(theirs[key] or {}) ~= encode(before[key] or {})
+    for _, r in ipairs((changedElsewhere and theirs[key] or (not changedElsewhere and mine[key])) or {}) do
+      r = copy(r)
+      local z = changedElsewhere and ruleIsHere(r) and oldZones[tonumber(r.zone) or -1]
+      if z then   -- its zone may have a new number now
+        r.zone = tools.zoneAt(newZones, z.x + z.w / 2, z.y + z.h / 2)
+      end
+      if r.zone then out[#out + 1] = r end
+    end
+  end
+  return out
+end
+
+-- Custom shortcuts use zone NUMBERS. Describe any whose number now means a
+-- different place on this screen (or nothing), so it isn't a surprise.
+local function movedShortcuts(oldZones, newZones)
+  local out = {}
+  for _, sc in ipairs(ctx.cfg.shortcuts) do
+    if type(sc) == "table" then
+      local n = tonumber(sc.zone)
+      local here = not sc.display or sc.display == "" or sc.display == E.uuid
+      local old, new = n and oldZones[n], n and newZones[n]
+      if here and old then
+        local x, y = old.x + old.w / 2, old.y + old.h / 2
+        local same = new and x >= new.x and x <= new.x + new.w and y >= new.y and y <= new.y + new.h
+        if not same then
+          out[#out + 1] = ctx.hotkeys.pretty(sc.keys) .. (new and " now goes to a different zone " or ": there's no longer a zone ") .. n
+        end
+      end
+    end
+  end
+  return out
+end
+
 local function save()
+  -- Look the mode up again: if the settings were reloaded while you were
+  -- editing, the one we opened with is out of date.
+  local mode = ctx.modes.get(E.mode.id)
+  if not mode or mode.id == "off" then
+    toast("Can't save: the " .. E.mode.name .. " mode no longer exists", 4)
+    return
+  end
+  E.mode = mode
   sync()
   local zones = {}
   for i, z in ipairs(E.zones) do zones[i] = tools.rounded(z) end
@@ -391,19 +466,31 @@ local function save()
     local p = plainRule(r)
     if p then rules[#rules + 1] = p end
   end
+  local oldLayout, oldRules = mode.displays[E.uuid], mode.rules
+  local oldZones = oldLayout and oldLayout.zones or {}
   ctx.cfg.knownDisplays[E.uuid] = ctx.cfg.knownDisplays[E.uuid] or E.label
-  E.mode.displays[E.uuid] = {
+  mode.displays[E.uuid] = {
     label = ctx.cfg.knownDisplays[E.uuid],
     guides = { vertical = cleanGuides(E.guides.vertical), horizontal = cleanGuides(E.guides.horizontal) },
     zones = zones,
   }
-  E.mode.rules = rules
-  ctx.config.save(ctx.cfg, ctx.log)
+  mode.rules = mergeRules(oldRules, rules, oldZones, zones)
+  if not ctx.config.save(ctx.cfg, ctx.log) then
+    -- Put things back and stay open, so your work isn't lost.
+    mode.displays[E.uuid], mode.rules = oldLayout, oldRules
+    toast("Not saved. Your changes are still here: try again, or Esc to give up", 5)
+    return
+  end
+  local moved = movedShortcuts(oldZones, zones)
   local msg = string.format("Saved %s layout for %s: %d zone%s", E.mode.name, E.label,
     #zones, #zones == 1 and "" or "s")
   ctx.log.i(msg)
   M.close()
-  hs.alert.show(msg, 1.6)
+  if #moved > 0 then
+    hs.alert.show(msg .. "\n" .. table.concat(moved, "\n"), 5)
+  else
+    hs.alert.show(msg, 1.6)
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -502,6 +589,7 @@ end
 local function onKey(e)
   local key = hs.keycodes.map[e:getKeyCode()]
   local flags = e:getFlags()
+  if flags.ctrl or flags.alt then return true end   -- e.g. a mode shortcut: not now
   if flags.cmd then
     if key == "z" then undo(); return true end
     if key == "s" then save(); return true end
@@ -728,12 +816,19 @@ end
 ---------------------------------------------------------------------------
 local function handle(e)
   local t = e:getType()
-  if t == types.keyDown then return onKey(e) end
-  if t == types.keyUp then return not e:getFlags().cmd end
+  if t == types.keyDown then return E.hasKeys and onKey(e) end
+  if t == types.keyUp then return E.hasKeys and not e:getFlags().cmd end
 
   local loc = e:location()
   local cx, cy = loc.x - E.full.x, loc.y - E.full.y
   local onOurScreen = cx >= 0 and cy >= 0 and cx <= E.full.w and cy <= E.full.h
+  if t == types.leftMouseDown or t == types.rightMouseDown then
+    if onOurScreen then E.hasKeys = true
+    elseif E.hasKeys then
+      E.hasKeys = false
+      toast("Keys now go to your other apps  ·  click here to carry on editing", 4)
+    end
+  end
   if not onOurScreen and not E.drag then return false end
 
   if t == types.rightMouseDown then
@@ -790,7 +885,13 @@ end
 ---------------------------------------------------------------------------
 -- Open the editor on `screen` (default: the screen the mouse is on).
 function M.open(screen)
-  if E then M.close() end
+  if E then
+    if #E.undo > 0 then   -- don't throw away unsaved work
+      toast("You're still editing here. Save or cancel first", 3)
+      return
+    end
+    M.close()
+  end
   screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
 
   -- In Auto Snap Off, edit the mode you were in before.
@@ -812,6 +913,8 @@ function M.open(screen)
     area = { x = usable.x - full.x, y = usable.y - full.y, w = usable.w, h = usable.h },
     zones = copy((saved and saved.zones) or {}),
     tool = "cells", undo = {}, toolbarTop = false, needsRender = true,
+    hasKeys = true,                      -- key presses go to the editor
+    rulesAtOpen = copy(mode.rules or {}),
   }
   local g = saved and saved.guides
   if g and type(g.vertical) == "table" and type(g.horizontal) == "table" then
@@ -843,6 +946,7 @@ end
 
 -- For testing from the console
 M._state = function() return E end
-M._test = { setRule = function(name) setRule(name) end, save = function() save() end }
+M._test = { setRule = function(name) setRule(name) end, save = function() save() end,
+            event = function(e) return onEvent(e) end }
 
 return M

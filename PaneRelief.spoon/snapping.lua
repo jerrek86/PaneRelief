@@ -28,6 +28,8 @@ local ticker         -- the timer that runs during a drag
 local drag = nil     -- everything we know about the current drag
 local overlay = nil  -- zones currently on screen
 
+M.lastClick = nil    -- when and where you last pressed the mouse button
+
 ---------------------------------------------------------------------------
 -- Modifier keys
 ---------------------------------------------------------------------------
@@ -99,6 +101,46 @@ local function showOverlay(screen, zones)
 end
 
 ---------------------------------------------------------------------------
+-- Which zone is the mouse pointing at?
+---------------------------------------------------------------------------
+local function screenAt(pos)
+  for _, s in ipairs(hs.screen.allScreens()) do
+    local f = s:fullFrame()
+    if pos.x >= f.x and pos.x < f.x + f.w and pos.y >= f.y and pos.y < f.y + f.h then return s end
+  end
+  return hs.mouse.getCurrentScreen()
+end
+
+-- Work out drag `d`'s target for the mouse position `pos`, and store it in
+-- d.target (nil = no zone there). Returns the zone numbers to light up, and
+-- whether it's the Full screen zone.
+local function aim(d, screen, zones, pos, spanning)
+  -- Mouse at the very top of the screen (or on the menu bar): Full screen zone.
+  if pos.y <= ctx.geometry.usableFrame(screen).y + FULL_STRIP then
+    d.span = nil
+    d.target = { screen = screen, zone = ctx.geometry.FULL }
+    return {}, true
+  end
+  local index = ctx.geometry.zoneAt(screen, zones, pos)
+  if not index then
+    d.target = nil
+    return {}, false
+  end
+  if spanning then
+    -- Every zone you pass over while holding the span key joins the span.
+    -- Let go of the span key to start over.
+    if d.spanScreen ~= screen:id() then d.span = nil end
+    d.span = d.span and ctx.geometry.union(d.span, zones[index]) or zones[index]
+    d.spanScreen = screen:id()
+    d.target = { screen = screen, zone = d.span }
+    return ctx.geometry.zonesInside(zones, d.span), false
+  end
+  d.span = nil
+  d.target = { screen = screen, zone = zones[index] }
+  return { index }, false
+end
+
+---------------------------------------------------------------------------
 -- The timer that runs while the mouse button is held down and moving
 ---------------------------------------------------------------------------
 local function tick()
@@ -160,34 +202,7 @@ local function tick()
     showOverlay(screen, zones)
   end
 
-  local mouse = hs.mouse.absolutePosition()
-
-  -- Mouse at the very top of the screen (or on the menu bar): Full screen zone.
-  if mouse.y <= ctx.geometry.usableFrame(screen).y + FULL_STRIP then
-    overlay:highlight({}, true)
-    drag.span = nil
-    drag.target = { screen = screen, zone = ctx.geometry.FULL }
-    return
-  end
-
-  local index = ctx.geometry.zoneAt(screen, zones, mouse)
-  if not index then
-    overlay:highlight({})
-    drag.target = nil
-    return
-  end
-
-  if spanning then
-    -- Every zone you pass over while holding the span key joins the span.
-    -- Let go of the span key to start over.
-    drag.span = drag.span and ctx.geometry.union(drag.span, zones[index]) or zones[index]
-    overlay:highlight(ctx.geometry.zonesInside(zones, drag.span))
-    drag.target = { screen = screen, zone = drag.span }
-  else
-    drag.span = nil
-    overlay:highlight({ index })
-    drag.target = { screen = screen, zone = zones[index] }
-  end
+  overlay:highlight(aim(drag, screen, zones, hs.mouse.absolutePosition(), spanning))
 end
 
 local function stopTicker()
@@ -195,10 +210,30 @@ local function stopTicker()
   ticker = nil
 end
 
--- Mouse released: move the window if a zone was highlighted and the snap
--- key is still held.
-local function finish(d, flags)
-  local snapping = readModifiers(flags or {})
+-- A very quick drag can end before the timer has noticed the window moving.
+-- Check once more at the end. Returns true if the window was really dragged.
+local function reallyMoved(d)
+  if d.moving then return true end
+  if d.ignored or not d.win then return false end
+  local ok, f = pcall(function() return d.win:frame() end)
+  local last = d.lastFrame
+  if not ok or not f or (f.x == last.x and f.y == last.y) then return false end
+  if math.abs(f.w - last.w) >= 2 or math.abs(f.h - last.h) >= 2 then return false end
+  return d.checked or (ctx.guard.canTouch(d.win, ctx.cfg))
+end
+
+-- Mouse released at `pos`: move the window if there's a zone right there and
+-- the snap key is still held.
+local function finish(d, flags, pos)
+  local snapping, spanning = readModifiers(flags or {})
+  if d then
+    -- Use the exact spot the button was released. The timer's last look can
+    -- be a moment old, which picked the wrong zone on fast drags.
+    d.moving = snapping and reallyMoved(d)
+    local screen = d.moving and screenAt(pos)
+    local zones = screen and ctx:zonesFor(screen)
+    if zones then aim(d, screen, zones, pos, spanning) else d.target = nil end
+  end
   local target = d and d.target
   if d then
     ctx.log.d(string.format("Drop: moving=%s snapKey=%s target=%s", tostring(d.moving),
@@ -209,7 +244,9 @@ local function finish(d, flags)
 
   local frame = ctx.geometry.windowFrame(target.screen, target.zone, ctx:settings().gap)
   -- Wait a moment so macOS finishes its own window move first.
+  ctx.rules.release(d.win:id())   -- your drop beats any automatic placement
   ctx.timers.after(0.05, function()
+    if not tap then return end    -- Pane Relief was stopped in the meantime
     ctx.windows.place(d.win, frame)
   end)
 end
@@ -239,6 +276,7 @@ local function onEvent(e)
   local t = e:getType()
   if t == types.leftMouseDown then
     drag = { flags = e:getFlags(), startPos = e:location() }
+    M.lastClick = { time = hs.timer.secondsSinceEpoch(), pos = e:location() }
   elseif t == types.leftMouseDragged then
     if not drag then drag = { startPos = e:location() } end
     drag.flags = e:getFlags()
@@ -252,11 +290,11 @@ local function onEvent(e)
     if drag then drag.flags = e:getFlags() end
   elseif t == types.leftMouseUp then
     if drag then
-      local d, flags = drag, e:getFlags()
+      local d, flags, pos = drag, e:getFlags(), e:location()
       drag = nil
       stopTicker()
       -- run outside the watcher so the click is never delayed
-      ctx.timers.after(0, function() finish(d, flags) end)
+      ctx.timers.after(0, function() finish(d, flags, pos) end)
     end
   end
   return false

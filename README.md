@@ -65,7 +65,7 @@ The rule belongs to the current mode, so the same app can go to different places
 
 Rules are applied only at these moments, so Pane Relief never fights you after you move a window:
 
-- **When the app launches:** Pane Relief waits for its first window, places it, and re-checks for about 1.5 seconds in case the app restores its own saved position. Only the first window is placed.
+- **When the app launches:** Pane Relief waits for its first window, places it, and re-checks for about 1.5 seconds in case the app restores its own saved position. It stops as soon as you click or move the window yourself. Only the first window is placed.
 - **Arrange all** (Ctrl + Option + A).
 - **Switching to a mode** that has `arrangeOnSwitch` turned on.
 
@@ -80,9 +80,10 @@ Press **Ctrl + Option + E** (or **▦ → Edit _Mode_ zones…**). The screen un
 - **Draw** (press **D**): drag on an empty spot to draw any rectangle. Its edges snap to guides, other zones and the screen edges. Zones may overlap; the smaller one wins when you snap.
 - **Presets** load as guides you can then adjust: Halves, Thirds, Quarters, ¼ · ½ · ¼, ¾ · ¼ and 2 × 2 (keys **1–6**).
 - **Click a zone** to select it. Drag its edges or corners to resize it, or in Draw mode drag it to move it. **Delete** removes it. Zones are numbered left to right.
-- **Assign app…** (or double-click a zone) picks an app from the ones running, or type any name. That's the app's rule in this mode. App rules follow their zone when zones are renumbered or merged.
+- **Assign app…** (or double-click a zone) picks an app from the ones running, or type any name. That's the app's rule in this mode. App rules follow their zone when zones are renumbered or merged. Custom shortcuts go by zone number, so Pane Relief tells you if saving a layout changes where one of them points.
 - **Undo** with **Cmd + Z**. **T** moves the toolbar to the top or bottom.
 - **Save** (or **Return**) writes the layout. **Cancel** (or **Esc**) throws your changes away.
+- **Typing elsewhere:** click another screen and the keyboard goes to your apps again. Click the screen you're editing to carry on.
 
 Zones are saved as percentages of the screen's usable area (below the menu bar, beside the Dock), so a layout fits any resolution.
 
@@ -108,7 +109,7 @@ Manage them under **▦ → Screens in _Mode_**:
 
 - **Reset to the starter layout**
 - **Copy layout from** another screen. Zones are percentages, so they fit any size.
-- **Leave this screen alone in _Mode_**: no zones and no automatic placement on that screen in that mode. Shift-drag there offers only Full screen.
+- **Turn off zones on this screen in _Mode_**: no zones and no automatic placement on that screen in that mode. Shift-drag there offers only Full screen. Your layout is kept; **Turn zones back on** brings it back.
 - **Forget this screen…** (unplugged screens only) deletes its layouts and rules.
 
 Two identical monitors are labelled "(left)" and "(right)".
@@ -133,11 +134,13 @@ Each mode has its own zones on each screen and its own app rules.
 
 Every mode also has a built-in **Full screen** zone.
 
-A screen counts as **ultrawide** when it's at least twice as wide as it is tall, and **portrait** when it's taller than it is wide. The first time Pane Relief sees a screen it gives it these starter layouts. After that it never adds them again, so you stay in control.
+A screen counts as **ultrawide** when it's at least twice as wide as it is tall, and **portrait** when it's taller than it is wide. The first time Pane Relief sees a screen it gives it these starter layouts. After that it leaves your layouts alone. A mode you add to the settings file yourself starts with the Work layouts.
 
 ## Configuration
 
-Everything lives in one file: `~/.hammerspoon/PaneRelief/config.json`. It's created with defaults on first run. Save it in any text editor and Pane Relief reloads it automatically. If the JSON gets broken, Pane Relief warns you and keeps your last good settings.
+Everything lives in one file: `~/.hammerspoon/PaneRelief/config.json`. It's created with defaults on first run. Save it in any text editor and Pane Relief reloads it automatically.
+
+**Backups:** Pane Relief keeps your last 20 versions in `~/.hammerspoon/PaneRelief/backups/` (**▦ → Show settings backups**). If the file gets damaged, Pane Relief warns you, goes back to your last good settings, and keeps the damaged version there too. To go back to an older version yourself, copy its contents into `config.json`.
 
 Zones are stored as **percentages** of a screen's usable area (the part not covered by the menu bar or Dock), so they work on any resolution.
 
@@ -153,9 +156,9 @@ Zones are stored as **percentages** of a screen's usable area (the part not cove
 | `hotkeys.arrangeAll` | Shortcut for Arrange all | `"ctrl+alt+a"` |
 | `hotkeys.editor` | Shortcut for the zone editor | `"ctrl+alt+e"` |
 | `hotkeys.fullScreen` | Shortcut that makes the window you're using fill the screen | `"ctrl+alt+f"` |
-| `shortcuts` | Your own shortcuts, e.g. `{ "keys": "ctrl+alt+s", "action": "app", "app": "Slack", "zone": 2 }`. `action` is `"window"` (the window you're using) or `"app"`. Optional: `"display"` (a screen ID) and `"onlyWhen"` (an app name). Easiest to make from the menu | none |
+| `shortcuts` | Your own shortcuts, e.g. `{ "keys": "ctrl+alt+s", "action": "app", "app": "Slack", "zone": 2 }`. `action` is `"window"` (the window you're using) or `"app"`. Optional: `"display"` (a screen ID), `"onlyWhen"` (an app name) and `"bundleID"` (the app's permanent ID, filled in for you by the menu). Easiest to make from the menu | none |
 | `modes[].arrangeOnSwitch` | Run "Arrange all" when switching to that mode | `false` |
-| `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows | none |
+| `modes[].rules` | App rules: `{ "app": "Slack", "display": "<screen ID>", "zone": 3 }`. `zone` can be `"full"`. Leave out `display` to mean your main screen. Several rules for one app place its 1st, 2nd, … windows, in the order they were opened | none |
 | `modes[].displays` | Zones per screen, keyed by the screen's ID, with its name as `label` | starter layouts |
 
 If two shortcuts clash, or one is mistyped, Pane Relief shows a warning listing the problem.

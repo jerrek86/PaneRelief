@@ -42,6 +42,14 @@ function M.snappingMode()
   return nil
 end
 
+-- A screen's layout in a mode, or nil if it has none or its zones are
+-- switched off there. Everything that needs zones asks this.
+function M.layout(mode, uuid)
+  local d = mode and mode.displays and mode.displays[uuid]
+  if not d or d.off or not d.zones then return nil end
+  return d
+end
+
 -- A short on-screen notice on the screen the mouse is on.
 local function notice(mode)
   if not ctx:settings().showModeNotice then return end
@@ -62,6 +70,7 @@ function M.switch(id)
     ctx.log.w("No mode called " .. tostring(id))
     return
   end
+  ctx.rules.cancelPlacements()   -- don't finish moves that belong to the old mode
   local cur = M.current()
   if cur.id ~= "off" then ctx.cfg.lastMode = cur.id end
   ctx.cfg.activeMode = target.id
@@ -81,8 +90,8 @@ end
 function M.zonesFor(screen)
   local mode = M.snappingMode()
   if not mode then return nil end
-  local d = mode.displays and mode.displays[screen:getUUID()]
-  return (d and d.zones) or {}
+  local d = M.layout(mode, screen:getUUID())
+  return d and d.zones or {}
 end
 
 return M

@@ -32,7 +32,7 @@ local function chooseZoneFor(app)
   local choices = {}
   for _, screen in ipairs(hs.screen.allScreens()) do
     local uuid = screen:getUUID()
-    local d = mode.displays[uuid]
+    local d = ctx.modes.layout(mode, uuid)
     for i, zone in ipairs((d and d.zones) or {}) do
       choices[#choices + 1] = {
         text = "Zone " .. i .. "  ·  " .. ctx.displays.labelFor(screen),
@@ -109,7 +109,7 @@ local function screensSubmenu(mode)
     for _, m in ipairs(ctx.modes.list()) do
       if m.id ~= "off" then
         local c = ctx.displays.zoneCount(m, uuid)
-        parts[#parts + 1] = m.name .. ": " .. (c and (c .. (c == 1 and " zone" or " zones")) or "left alone")
+        parts[#parts + 1] = m.name .. ": " .. (c and (c .. (c == 1 and " zone" or " zones")) or "off")
       end
     end
     sub[#sub + 1] = { title = table.concat(parts, "  ·  "), disabled = true }
@@ -138,12 +138,20 @@ local function screensSubmenu(mode)
     end
     if count then
       sub[#sub + 1] = {
-        title = "Leave this screen alone in " .. mode.name,
+        title = "Turn off zones on this screen in " .. mode.name,
         fn = function()
-          ctx.displays.removeLayout(mode, uuid)
-          hs.alert.show(name .. ": no zones in " .. mode.name, 1.5)
+          ctx.displays.setOff(mode, uuid, true)
+          hs.alert.show(name .. ": zones off in " .. mode.name .. "\nYour layout is kept", 2)
         end,
       }
+    elseif ctx.displays.canTurnOn(mode, uuid) then
+      table.insert(sub, 4, {
+        title = "Turn zones back on in " .. mode.name,
+        fn = function()
+          ctx.displays.setOff(mode, uuid, false)
+          hs.alert.show(name .. ": zones back on in " .. mode.name, 1.5)
+        end,
+      })
     end
     if not connected then
       sub[#sub + 1] = { title = "-" }
@@ -160,7 +168,7 @@ local function screensSubmenu(mode)
 
     items[#items + 1] = {
       title = name .. (connected and "" or "  (not connected)")
-        .. "  —  " .. (count and (count .. (count == 1 and " zone" or " zones")) or "left alone"),
+        .. "  —  " .. (count and (count .. (count == 1 and " zone" or " zones")) or "zones off"),
       menu = sub,
     }
   end
@@ -243,6 +251,11 @@ local function buildMenu()
   items[#items + 1] = {
     title = "Open settings file",
     fn = function() hs.execute("open -t " .. string.format("%q", ctx.config.path)) end,
+  }
+  items[#items + 1] = {
+    title = "Show settings backups",
+    disabled = not hs.fs.attributes(ctx.config.backupDir),
+    fn = function() hs.execute("open " .. string.format("%q", ctx.config.backupDir)) end,
   }
   items[#items + 1] = { title = "Reload settings", fn = function() ctx:reloadConfig() end }
   items[#items + 1] = { title = "Open Hammerspoon console", fn = function() hs.openConsole() end }

@@ -65,10 +65,10 @@ end
 function M.targetFrame(mode, rule)
   local screen = screenFor(rule)
   if not screen then return nil, "its screen isn't connected" end
-  -- A screen with no layout in this mode is left alone completely.
-  local d = mode.displays and mode.displays[screen:getUUID()]
-  if not d or not d.zones then
-    return nil, "that screen is left alone in " .. mode.name
+  -- A screen whose zones are off in this mode is left alone completely.
+  local d = ctx.modes.layout(mode, screen:getUUID())
+  if not d then
+    return nil, "zones are off for that screen in " .. mode.name
   end
   local zone
   if lower(rule.zone) == "full" then
@@ -80,12 +80,15 @@ function M.targetFrame(mode, rule)
   return ctx.geometry.windowFrame(screen, zone, ctx:settings().gap)
 end
 
--- The app's windows that Pane Relief is allowed to move, front-most first.
+-- The app's windows that Pane Relief is allowed to move, oldest first.
 local function movableWindows(app)
   local out = {}
   for _, w in ipairs(app:allWindows()) do
     if ctx.guard.canTouch(w, ctx.cfg) then out[#out + 1] = w end
   end
+  -- macOS lists windows in a changing order. Window IDs count up as windows
+  -- are opened, so sorting by ID means the same window always comes first.
+  table.sort(out, function(a, b) return (a:id() or 0) < (b:id() or 0) end)
   return out
 end
 
@@ -93,23 +96,52 @@ end
 -- Placing windows
 ---------------------------------------------------------------------------
 
+-- Stop re-checking a window, so it stays wherever it is now.
+function M.release(id)
+  if not id then return end
+  for _, t in ipairs(retries[id] or {}) do t:stop() end
+  retries[id] = nil
+  ctx.windows.cancel(id)
+end
+
+-- Stop re-checking every window (mode switched, or Pane Relief stopped).
+function M.cancelPlacements()
+  for id in pairs(retries) do M.release(id) end
+  ctx.windows.cancelAll()
+end
+
+-- Have you clicked inside any of these areas since `since`?
+local function clickedSince(since, ...)
+  local click = ctx.snapping.lastClick
+  if not click or click.time < since then return false end
+  for _, f in ipairs({ ... }) do
+    if click.pos.x >= f.x and click.pos.x <= f.x + f.w
+       and click.pos.y >= f.y and click.pos.y <= f.y + f.h then return true end
+  end
+  return false
+end
+
 -- Place a window, then re-check a few times over ~1.5 seconds and put it
 -- back if the app moved it (many apps restore their last position just
--- after opening). Stops early if you grab the window with the mouse.
+-- after opening). Stops for good if you click or drag the window yourself,
+-- switch mode, or snap it somewhere else.
 function M.placeAndHold(win, frame)
   local id = win:id()
-  if retries[id] then for _, t in ipairs(retries[id]) do t:stop() end end
+  if not id then return end
+  M.release(id)
   ctx.windows.place(win, frame)
+  local placedAt = hs.timer.secondsSinceEpoch()
   local timers = {}
   for _, delay in ipairs(RETRY_TIMES) do
     timers[#timers + 1] = hs.timer.doAfter(delay, function()
-      if hs.eventtap.checkMouseButtons().left then   -- you're moving it: hands off
-        for _, t in ipairs(timers) do t:stop() end
-        retries[id] = nil
+      local ok, current = pcall(function() return win:frame() end)
+      ok = ok and current ~= nil
+      if hs.eventtap.checkMouseButtons().left
+         or clickedSince(placedAt, frame, ok and current or frame) then
+        M.release(id)   -- you're moving it: hands off
         return
       end
-      local ok, current = pcall(function() return win:frame() end)
-      if ok and current and not ctx.geometry.sameFrame(current, frame) then
+      if ok and not ctx.geometry.sameFrame(current, frame) then
         win:setFrame(frame, 0)
       end
       if delay == RETRY_TIMES[#RETRY_TIMES] then retries[id] = nil end
@@ -161,11 +193,14 @@ local function heldOff(app)
 end
 
 local function onLaunch(app)
-  if not app or ctx.modes.isOff() then return end
-  if M.isIgnored(app) or heldOff(app) then return end
-  local mode = ctx.modes.current()
-  local rules = M.rulesFor(mode, app)
-  if #rules == 0 then return end
+  if not app or M.isIgnored(app) or heldOff(app) then return end
+  -- You might switch mode while a slow app is loading, so wait for it if ANY
+  -- mode has a rule for it, and look up the right one when its window appears.
+  local wanted = false
+  for _, mode in ipairs(ctx.modes.list()) do
+    if #M.rulesFor(mode, app) > 0 then wanted = true end
+  end
+  if not wanted then return end
 
   local pid = app:pid()
   if waiting[pid] then waiting[pid]:stop() end
@@ -173,13 +208,15 @@ local function onLaunch(app)
   -- Check every 0.1s until the app's first window appears.
   waiting[pid] = hs.timer.doEvery(0.1, function()
     local giveUp = hs.timer.secondsSinceEpoch() - started > FIRST_WINDOW_TIMEOUT
-    if giveUp or not app:isRunning() or ctx.modes.isOff() then
+    if giveUp or not app:isRunning() then
       waiting[pid]:stop(); waiting[pid] = nil
       return
     end
     if #movableWindows(app) > 0 then
       waiting[pid]:stop(); waiting[pid] = nil
-      local placed = applyRules(mode, app, rules, true)
+      if ctx.modes.isOff() then return end
+      local mode = ctx.modes.current()
+      local placed = applyRules(mode, app, M.rulesFor(mode, app), true)
       if placed > 0 then ctx.log.i("Placed " .. app:name() .. " on launch") end
     end
   end)
@@ -194,22 +231,10 @@ function M.arrangeAll(quiet)
     if not quiet then hs.alert.show(mode.name .. ": nothing arranged", 1.2) end
     return 0
   end
-  -- Group the rules by app (keeping their order).
-  local byApp, order = {}, {}
-  for _, rule in ipairs(mode.rules or {}) do
-    local key = lower(rule.app)
-    if key ~= "" then
-      if not byApp[key] then byApp[key] = {}; order[#order + 1] = key end
-      table.insert(byApp[key], rule)
-    end
-  end
   local placed = 0
   for _, app in ipairs(hs.application.runningApplications()) do
-    for _, key in ipairs(order) do
-      if ruleMatches(byApp[key][1], app) then
-        placed = placed + applyRules(mode, app, byApp[key], false)
-      end
-    end
+    local rules = M.rulesFor(mode, app)
+    if #rules > 0 then placed = placed + applyRules(mode, app, rules, false) end
   end
   if not quiet then
     hs.alert.show(string.format("Arranged %d window%s", placed, placed == 1 and "" or "s"), 1.2)
@@ -275,6 +300,7 @@ function M.stop()
   if appWatcher then appWatcher:stop() end
   appWatcher = nil
   for pid, t in pairs(waiting) do t:stop(); waiting[pid] = nil end
+  M.cancelPlacements()
 end
 
 return M

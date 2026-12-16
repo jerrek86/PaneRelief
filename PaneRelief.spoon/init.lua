@@ -14,7 +14,7 @@ obj.__index = obj
 
 -- Spoon details (shown by Hammerspoon's Spoon tools)
 obj.name = "PaneRelief"
-obj.version = "1.0.1"
+obj.version = "1.0.2"
 obj.author = "Victor"
 obj.license = "MIT - https://opensource.org/licenses/MIT"
 obj.homepage = "https://github.com/jerrek86/PaneRelief"
@@ -114,6 +114,7 @@ function obj:stop()
   self.menu.stop()
   self.displays.stop()
   self.rules.stop()
+  self.shortcuts.stop()
   if self.configWatcher then self.configWatcher:stop() end
   self.configWatcher = nil
   return self
