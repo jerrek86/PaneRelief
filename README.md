@@ -1,4 +1,9 @@
-# Pane Relief
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo-light.png" alt="Pane Relief" width="420">
+  </picture>
+</h1>
 
 **Fast-acting relief for messy screens.**
 
