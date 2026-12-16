@@ -6,7 +6,7 @@ A FancyZones-style window manager for macOS, built as a [Hammerspoon](https://ww
 
 Hold **Shift** while dragging a window and your zones fade in. Drop the window on a zone and it snaps into place. Works on any display, resolution and arrangement.
 
-![Demo](docs/demo.gif) <!-- placeholder: demo GIF coming soon -->
+![Dragging windows with Shift held: zones fade in and each window snaps into place](docs/demo.gif)
 
 **Features**
 
@@ -74,6 +74,8 @@ Nothing is placed automatically in **Auto Snap Off**.
 ### Editing zones
 
 Press **Ctrl + Option + E** (or **▦ → Edit _Mode_ zones…**). The screen under the mouse dims and shows its zones for the current mode. In Auto Snap Off it edits the mode you were in before.
+
+![Editing zones: moving guides, drawing a zone, saving, then snapping windows into the new layout](docs/editor.gif)
 
 - **Orange guides** split the screen into cells. Drag a guide to move it; near 25%, 33.3%, 50%, 66.6% or 75% it clicks into place (hold **Option** to place it freely). Zones that touch a guide move with it. To remove a guide, **right-click** it, hover over it and press **Delete**, or drag it onto the screen edge. Your zones stay where they are. Add guides with the toolbar buttons, or press **V** / **H** to add one where the mouse is.
 - **Cells** (press **C**): click a cell to make it a zone, or drag across several cells to merge them into one.
