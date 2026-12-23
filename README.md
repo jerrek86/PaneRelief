@@ -211,6 +211,10 @@ If two shortcuts clash, or one is mistyped, Pane Relief shows a warning listing 
 - **Another window manager is also snapping.** Turn off its drag snapping (in Rectangle: "Snap windows by dragging"), and macOS's own edge tiling (see Install).
 - **Something else looks wrong.** **▦ → Open Hammerspoon console** shows Pane Relief's messages. For more detail, change `"info"` to `"debug"` near the top of `PaneRelief.spoon/init.lua`.
 
+## Support
+
+Pane Relief is free. If it fixed your messy screen, you can [buy me a coffee](https://buymeacoffee.com/victorau).
+
 ## License
 
 [MIT](LICENSE)
