@@ -23,6 +23,12 @@ Hold **Shift** while dragging a window and your zones fade in. Drop the window o
 - Keyboard shortcuts you can change by pressing the keys, plus your own custom shortcuts
 - Leaves system windows, dialogs and full-screen apps alone
 
+**Requirements:** macOS 13 or later and the current version of [Hammerspoon](https://www.hammerspoon.org) (free). Tested on macOS 26 with Hammerspoon 1.1.1.
+
+**Privacy:** Pane Relief itself makes no network connections and collects no data. Your settings stay on your Mac.
+
+**No hidden binary:** Pane Relief is a Hammerspoon add-on, so it's all plain code you can read here. Hammerspoon is the app you install, and it's notarized by Apple.
+
 ## Install
 
 **1. Get Hammerspoon**, the free app Pane Relief runs on. If you have [Homebrew](https://brew.sh), paste this into Terminal:
@@ -206,7 +212,7 @@ If two shortcuts clash, or one is mistyped, Pane Relief shows a warning listing 
 
 ## Troubleshooting
 
-- **Nothing happens when I Shift-drag.** Check Hammerspoon has Accessibility permission (Install step 2), and that you're not in Auto Snap Off with `snapInOffMode` set to `false`.
+- **Nothing happens when I Shift-drag.** Check Hammerspoon has Accessibility permission (Install step 3), and that you're not in Auto Snap Off with `snapInOffMode` set to `false`.
 - **A window snaps but ends up the wrong size.** Some apps have a minimum size, or resize in steps (Terminal sizes itself in whole lines). Pane Relief places them as closely as the app allows.
 - **Another window manager is also snapping.** Turn off its drag snapping (in Rectangle: "Snap windows by dragging"), and macOS's own edge tiling (see Install).
 - **Something else looks wrong.** **▦ → Open Hammerspoon console** shows Pane Relief's messages. For more detail, change `"info"` to `"debug"` near the top of `PaneRelief.spoon/init.lua`.
