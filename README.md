@@ -81,6 +81,8 @@ To update, download the new release and double-click it again.
 
 **Recommended:** turn off macOS's own edge tiling so it doesn't compete: **System Settings → Desktop & Dock → "Drag windows to screen edges to tile"** → off.
 
+**Turn off Stage Manager too:** **System Settings → Desktop & Dock → Stage Manager** → off. Pane Relief still puts each app in its zone with it on, but Stage Manager splits your apps into separate stages, so you won't see them side by side unless you group them yourself.
+
 ## Cheat sheet
 
 | Do this | To |
@@ -215,6 +217,7 @@ If two shortcuts clash, or one is mistyped, Pane Relief shows a warning listing 
 - **Nothing happens when I Shift-drag.** Check Hammerspoon has Accessibility permission (Install step 3), and that you're not in Auto Snap Off with `snapInOffMode` set to `false`.
 - **A window snaps but ends up the wrong size.** Some apps have a minimum size, or resize in steps (Terminal sizes itself in whole lines). Pane Relief places them as closely as the app allows.
 - **Another window manager is also snapping.** Turn off its drag snapping (in Rectangle: "Snap windows by dragging"), and macOS's own edge tiling (see Install).
+- **I only see one app at a time.** Stage Manager is probably on. Turn it off (see Install).
 - **Something else looks wrong.** **▦ → Open Hammerspoon console** shows Pane Relief's messages. For more detail, change `"info"` to `"debug"` near the top of `PaneRelief.spoon/init.lua`.
 
 ## Support
